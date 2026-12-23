@@ -54,6 +54,7 @@ __attribute__((objc_root_class))
 - (BOOL)isKindOfClass:(Class)c;
 - (void)performSelector:(SEL)s withObject:(id)o afterDelay:(double)time;
 + (void)cancelPreviousPerformRequestsWithTarget:(id)target;
++ (void)cancelPreviousPerformRequestsWithTarget:(id)target selector:(SEL)sel object:(id)obj;
 @end
 @interface NSString:NSObject
 + (instancetype)stringWithFormat:(NSString*)s,...;
@@ -219,6 +220,8 @@ extern CGAffineTransform CGPDFPageGetDrawingTransform(CGPDFPageRef,int,CGRect,in
 extern void CGContextTranslateCTM(CGContextRef,CGFloat,CGFloat);
 extern void CGContextScaleCTM(CGContextRef,CGFloat,CGFloat);
 extern void CGContextConcatCTM(CGContextRef,CGAffineTransform);
+extern void CGContextSetInterpolationQuality(CGContextRef,int);
+extern void CGContextSetShouldAntialias(CGContextRef,_Bool);
 extern void CGContextDrawPDFPage(CGContextRef,CGPDFPageRef);
 typedef void *CGColorSpaceRef;
 extern CGColorSpaceRef CGColorSpaceCreateDeviceRGB(void);

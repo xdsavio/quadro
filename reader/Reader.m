@@ -46,33 +46,65 @@ static CGPDFDocumentRef openPDF(NSString *path){
 }
 
 // Rasterizar em RGBX conhecido. O contexto do UIKit pode usar outro formato.
-static UIImage *render(CGPDFDocumentRef pdf,int index,CGSize size,BOOL trim){
-    if(!pdf || index<1)return nil;
-    CGPDFPageRef page=CGPDFDocumentGetPage(pdf,index);
-    if(!page)return nil;
-    int w=(int)size.width,h=(int)size.height;
+static CGContextRef paint(CGPDFPageRef page,int w,int h,CGRect rect,BOOL detail){
     CGColorSpaceRef rgb=CGColorSpaceCreateDeviceRGB();
-    if(!rgb)return nil;
+    if(!rgb)return NULL;
     // kCGBitmapByteOrder32Big | kCGImageAlphaNoneSkipLast
     CGContextRef ctx=CGBitmapContextCreate(NULL,w,h,8,w*4,rgb,0x4005);
     CGColorSpaceRelease(rgb);
-    if(!ctx)return nil;
-    CGRect rect=CGRectMake(0,0,w,h);
+    if(!ctx)return NULL;
+    CGContextSetShouldAntialias(ctx,1);
+    if(detail)CGContextSetInterpolationQuality(ctx,3); // kCGInterpolationHigh
     CGContextSetRGBFillColor(ctx,1,1,1,1);
-    CGContextFillRect(ctx,rect);
+    CGContextFillRect(ctx,CGRectMake(0,0,w,h));
     CGContextConcatCTM(ctx,CGPDFPageGetDrawingTransform(page,kCGPDFCropBox,rect,0,YES));
     CGContextDrawPDFPage(ctx,page);
+    return ctx;
+}
+
+static UIImage *finish(CGContextRef ctx,PageBox *crop){
+    if(!ctx)return nil;
     CGImageRef full=CGBitmapContextCreateImage(ctx);
     CGImageRef part=NULL;
-    if(full && trim){
-        PageBox b=pageBox(CGBitmapContextGetData(ctx),w,h,(int)CGBitmapContextGetBytesPerRow(ctx));
-        if(b.w!=w || b.h!=h)part=CGImageCreateWithImageInRect(full,CGRectMake(b.x,b.y,b.w,b.h));
-    }
+    if(full && crop)
+        part=CGImageCreateWithImageInRect(full,CGRectMake(crop->x,crop->y,crop->w,crop->h));
     UIImage *result=full?[UIImage imageWithCGImage:part?part:full]:nil;
     if(part)CGImageRelease(part);
     if(full)CGImageRelease(full);
     CGContextRelease(ctx);
     return result;
+}
+
+static UIImage *coverImage(CGPDFDocumentRef pdf){
+    CGPDFPageRef page=CGPDFDocumentGetPage(pdf,1);
+    if(!page)return nil;
+    CGContextRef ctx=paint(page,258,344,CGRectMake(0,0,258,344),YES);
+    if(!ctx)return nil;
+    PageBox b=pageBox(CGBitmapContextGetData(ctx),258,344,(int)CGBitmapContextGetBytesPerRow(ctx));
+    return finish(ctx,&b);
+}
+
+// Uma amostra mede as margens. O quadro final sempre sai do PDF original.
+static PageBox measurePage(CGPDFPageRef page,BOOL trim){
+    PageBox box={0,0,384,512};
+    if(!trim || !page)return box;
+    CGContextRef ctx=paint(page,384,512,CGRectMake(0,0,384,512),NO);
+    if(ctx){
+        box=pageBox(CGBitmapContextGetData(ctx),384,512,(int)CGBitmapContextGetBytesPerRow(ctx));
+        CGContextRelease(ctx);
+    }
+    return box;
+}
+
+static UIImage *raster(CGPDFPageRef page,PageBox b,CGFloat zoom){
+    if(!page || b.w<1 || b.h<1)return nil;
+    int w=(int)(768*zoom+.5f);
+    CGFloat scale=(CGFloat)w/b.w;
+    if(scale*512>2560){scale=5;w=b.w*5;}
+    int h=(int)(b.h*scale+.5f);
+    // A origem de um contexto de bitmap fica embaixo, e a amostra começa no topo.
+    CGRect rect=CGRectMake(-b.x*scale,h-(512-b.y)*scale,384*scale,512*scale);
+    return finish(paint(page,w,h,rect,YES),NULL);
 }
 
 static NSInteger compareBooks(id a,id b,void *context){
@@ -96,7 +128,8 @@ static NSString *seriesName(NSString *title){
     UIScrollView *_library,*_scroll;
     UILabel *_position,*_heading;
     UIImageView *_image;
-    UIImage *_next;
+    UIImage *_next,*_normal;
+    PageBox _region,_ahead;
     UIButton *_order,*_fit;
     UISlider *_slider;
     NSString *_group;
@@ -144,7 +177,7 @@ static NSString *seriesName(NSString *title){
 - (void)showShelf{
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     if(_pdf){CGPDFDocumentRelease(_pdf);_pdf=NULL;}
-    _book=nil; _next=nil; _image.image=nil;
+    _book=nil; _normal=nil; _next=nil; _image.image=nil;
     [_scroll removeFromSuperview]; [_chrome removeFromSuperview]; [_footer removeFromSuperview];
     _scroll=nil; _chrome=nil; _footer=nil; _image=nil; _order=nil; _position=nil; _fit=nil; _slider=nil;
     [_shelf removeFromSuperview];
@@ -153,7 +186,7 @@ static NSString *seriesName(NSString *title){
     _shelf.backgroundColor=paper();
     [self.view addSubview:_shelf];
     CGFloat width=_shelf.bounds.size.width;
-    _heading=caption(_shelf,CGRectMake(26,8,width-186,66),_group ?: @"Biblioteca",_group?24:34,ink());
+    _heading=caption(_shelf,CGRectMake(26,8,width-186,66),_group ?: @"Quadro Reader",_group?24:34,ink());
     _heading.font=[UIFont fontWithName:@"Georgia-Bold" size:_group?23:35] ?: _heading.font;
     UIButton *refresh=button(_shelf,CGRectMake(width-161,13,152,55),_group?@"‹ Biblioteca":@"Atualizar",self,@selector(refresh));
     [refresh setTitleColor:rust() forState:UIControlStateNormal];
@@ -263,7 +296,7 @@ static NSString *seriesName(NSString *title){
         UIImageView *thumb=_thumbs[_coverIndex++];
         CGPDFDocumentRef doc=openPDF(_books[thumb.tag][@"path"]);
         if(doc){
-            thumb.image=render(doc,1,CGSizeMake(258,344),YES);
+            thumb.image=coverImage(doc);
             CGPDFDocumentRelease(doc);
         }
     }
@@ -348,7 +381,10 @@ static NSString *seriesName(NSString *title){
 - (void)go:(int)page{
     if(page<1 || page>_count)return;
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
-    UIImage *pic=(_next && page==_nextPage)?_next:render(_pdf,page,CGSizeMake(960,1280),!_whole);
+    CGPDFPageRef ref=CGPDFDocumentGetPage(_pdf,page);
+    BOOL cached=_next && page==_nextPage;
+    PageBox region=cached?_ahead:measurePage(ref,!_whole);
+    UIImage *pic=cached?_next:raster(ref,region,1);
     _next=nil;
     if(!pic){_position.text=@"Página indisponível";return;}
     [_scroll setZoomScale:1 animated:NO];
@@ -358,20 +394,25 @@ static NSString *seriesName(NSString *title){
     _image.frame=CGRectMake(0,0,size.width,height);
     _scroll.contentSize=CGSizeMake(size.width,height);
     _scroll.contentOffset=(CGPoint){0,0};
-    _image.image=pic;_page=page;
+    _region=region;_normal=pic;_image.image=pic;_page=page;
     [self save];
     if(_page<_count)[self performSelector:@selector(preload) withObject:nil afterDelay:.18];
 }
 - (void)preload{
-    if(_pdf && _page<_count){
+    if(_pdf && _page<_count && _scroll.zoomScale<=1.01){
         _nextPage=_page+1;
-        _next=render(_pdf,_nextPage,CGSizeMake(960,1280),!_whole);
+        CGPDFPageRef ref=CGPDFDocumentGetPage(_pdf,_nextPage);
+        _ahead=measurePage(ref,!_whole);
+        _next=raster(ref,_ahead,1);
     }
 }
 - (void)didReceiveMemoryWarning{
     [super didReceiveMemoryWarning];
     _next=nil;
-    if(_pdf)[NSObject cancelPreviousPerformRequestsWithTarget:self];
+    if(_pdf){
+        [NSObject cancelPreviousPerformRequestsWithTarget:self];
+        if(_normal)_image.image=_normal;
+    }
 }
 - (void)jump{[self go:_count==1?1:(int)(_slider.value+.5)];}
 - (void)fit{_whole=!_whole;_next=nil;[self go:_page];_chrome.hidden=YES;_footer.hidden=YES;}
@@ -388,6 +429,19 @@ static NSString *seriesName(NSString *title){
 - (void)forward{[self go:_page+1];}
 - (void)toggle{_rtl=!_rtl;[self save];}
 - (UIView*)viewForZoomingInScrollView:(UIScrollView*)view{return _image;}
+- (void)sharpen{
+    if(!_pdf || !_page || !_normal)return;
+    CGFloat scale=_scroll.zoomScale;
+    if(scale<=1.01){_image.image=_normal;return;}
+    _next=nil;
+    UIImage *detail=raster(CGPDFDocumentGetPage(_pdf,_page),_region,scale>2?2:scale);
+    if(detail)_image.image=detail;
+}
+- (void)scrollViewDidZoom:(UIScrollView*)view{
+    if(view!=_scroll || !_pdf)return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(sharpen) object:nil];
+    [self performSelector:@selector(sharpen) withObject:nil afterDelay:.16];
+}
 - (void)zoom{[_scroll setZoomScale:_scroll.zoomScale>1?1:2 animated:YES];}
 - (void)tap:(UITapGestureRecognizer*)gesture{
     CGFloat ratio=[gesture locationInView:self.view].x/self.view.bounds.size.width;
