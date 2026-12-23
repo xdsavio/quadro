@@ -2,13 +2,22 @@
 
 # Quadro
 
-Organize sua coleção de HQs, mangás e vídeos no Windows e envie por USB para o iPad. Os quadrinhos ficam no iBooks e os vídeos no VLC.
+Organize HQs, mangás e vídeos no Windows e envie por USB para o iPad. Os quadrinhos vão para o iBooks e os vídeos, para o VLC. Você também pode ler os PDFs no próprio PC.
 
-**0.8.0 · Versão local para testes** · [Versões públicas](https://github.com/xdsavio/quadro/releases) · [Como instalar](#como-instalar)
+**[Baixar o Quadro 0.8.0 para Windows x64](https://github.com/xdsavio/quadro/releases/download/v0.8.0/Quadro-0.8.0-Windows-x64.zip)** · [Como instalar](#como-instalar) · [Notas da versão](https://github.com/xdsavio/quadro/releases/tag/v0.8.0)
 
 ![Biblioteca de demonstração do Quadro com dez capas fictícias](docs/biblioteca.png)
 
+## Novidades da 0.8.0
+
+- **Coleções.** Agrupe edições, encontre números que faltam e revise vários títulos de uma vez.
+- **Conversão.** Veja como a página vai ficar no iPad antes de enviar. O perfil adaptativo ajusta a resolução página por página.
+- **Fila de envio.** Reordene os arquivos, confira as estimativas de tamanho e tempo e recupere os itens pendentes quando reabrir o Quadro.
+- **Leitura.** Abra PDFs em tela cheia no Windows e retome de onde parou. Ao conectar o iPad, consulte as posições salvas pelo iBooks e pelo Reader separadamente.
+
 ## Como instalar
+
+Se você já usa o Quadro 0.4.0, termine os envios, clique no número da versão e escolha **Atualizar agora**. Para uma instalação nova, use o ZIP do Windows.
 
 1. Extraia o ZIP do Windows em uma pasta em que você possa gravar. Mantenha `Quadro.exe` e `_internal` juntos.
 2. Abra **Quadro.exe**. Na primeira vez, o Quadro baixa cerca de 315 MB de componentes. Reserve 2 GB livres para a instalação. Depois, as bibliotecas ocupam cerca de 782 MB em `%LOCALAPPDATA%\Quadro\Bibliotecas`.
@@ -18,9 +27,9 @@ O programa usa o .NET Framework do Windows x64. Não precisa instalar Python ou 
 
 ### Conectar o iPad
 
-Para enviar arquivos, o Windows precisa reconhecer o iPad. Instale os componentes USB da Apple, conecte só um iPad e desbloqueie a tela. Se aparecer **Confiar**, confirme no aparelho. No Quadro, clique em **Sincronizar** ou pressione **F5**. Se houver vários aparelhos USB, o Quadro reconhece o iPad pela pasta local de capas. Em caso de dúvida, deixe só o iPad conectado.
+Instale os componentes USB da Apple, conecte o iPad e desbloqueie a tela. Se aparecer **Confiar**, confirme no aparelho. No Quadro, clique em **Sincronizar** ou pressione **F5**. Se houver vários aparelhos USB, o Quadro só seleciona um automaticamente quando reconhece exatamente um deles pela pasta local de capas. Em caso de dúvida, deixe só o iPad conectado.
 
-O envio direto ao iBooks foi testado em iOS 8.4.1. Em outras versões, a estrutura da biblioteca pode mudar. Faça uma cópia dos seus PDFs antes de usar. Ele depende de um catálogo local de PDFs já existente. Para receber vídeos, instale o VLC no iPad.
+O envio direto ao iBooks foi testado no iPad 2 com iOS 8.4.1 e exige um catálogo local de PDFs já existente. Se a coleção estiver vazia, abra primeiro um PDF no iBooks. A estrutura da biblioteca pode mudar em outras versões do iOS. Guarde uma cópia dos originais. Para receber vídeos, instale o VLC no iPad.
 
 ## Enviar arquivos
 
@@ -32,7 +41,9 @@ Se preferir converter agora e enviar depois, clique em **Salvar no PC**. O resul
 
 ![Fila com exemplos de arquivos e títulos editáveis](docs/fila.png)
 
-A fila estima o tamanho pelo número de páginas ou pela duração dos vídeos. O tamanho final depende do conteúdo. O tempo restante é calculado durante o processamento. Para interromper, use **Cancelar operação**. Itens concluídos saem da fila e os pendentes ficam disponíveis para nova tentativa. O Quadro conserva caminhos e títulos em %LOCALAPPDATA%\Quadro\fila.json. Nenhuma transferência começa ao recuperar a fila. Se um cabo for removido, sincronize e confira os itens antes de tentar novamente.
+A fila estima o tamanho pelo número de páginas ou pela duração dos vídeos. O tempo restante aparece durante o processamento. Para interromper, use **Cancelar operação**. Itens concluídos saem da fila e os pendentes ficam disponíveis para nova tentativa.
+
+O Quadro conserva caminhos e títulos em `%LOCALAPPDATA%\Quadro\fila.json`. Recuperar a fila não inicia nenhuma transferência. Se o cabo se soltar, sincronize e confira os itens antes de tentar novamente.
 
 ### HQs e mangás
 
@@ -64,9 +75,15 @@ O botão de pasta agrupa títulos numerados. Abra uma coleção para conferir os
 
 O lápis permite revisar os títulos em lote. Abra uma coleção ou use a busca para limitar a lista. Um conflito interrompe a operação. Alterações já concluídas são mantidas. Feche o iBooks no iPad antes de renomear. O Quadro avisa se encontrar cópias com o mesmo identificador de conteúdo no iBooks. Também confere arquivos idênticos no mesmo envio.
 
-Para ler um PDF, abra **Neste PC → capa → Abrir no Quadro Reader**. Use as setas, o botão de largura, F11 e o modo Mangá. Os marcadores do PC ficam em %LOCALAPPDATA%\Quadro\Leitura. A posição é retomada quando você reabre o mesmo PDF.
+### Quadro Reader
 
-A biblioteca do iPad mostra os marcadores disponibilizados pelo iBooks e, se houver, os do Quadro Reader experimental. Eles são independentes. A porcentagem só aparece quando a contagem de páginas está disponível. A leitura dos dois marcadores foi verificada no iPad 2 com iOS 8.4.1. O [leitor experimental para iPad](reader/) é um pacote separado.
+**No Windows**, escolha **Neste PC**, clique na capa de um PDF e selecione **Abrir no Quadro Reader**. Use as setas para virar a página e **F11** para alternar a tela cheia. O leitor lembra a posição do PDF em `%LOCALAPPDATA%\Quadro\Leitura`.
+
+**No iPad**, o [Quadro Reader experimental](reader/) abre os PDFs locais do iBooks e da pasta Leitura. Toque em **Continuar lendo** para retomar um volume. Deslize para a esquerda em HQs e para a direita em mangás. Toque no centro para mostrar os controles. Em páginas compatíveis, o zoom usa a imagem original do PDF.
+
+O Reader para iPad foi testado em um iPad 2 com iOS 8.4.1 e jailbreak. O [ZIP experimental para ARMv7](https://github.com/xdsavio/quadro/releases/download/v0.8.0/QuadroReader-0.8.0-armv7-sem-assinatura.zip) contém um pacote `.app` sem assinatura. A instalação exige assinatura e permissões próprias no aparelho. O Quadro para Windows não instala esse pacote. Você pode continuar usando o iBooks sem o Reader.
+
+O iBooks, o Reader do iPad e o leitor do Windows mantêm posições independentes. **Sincronizar** consulta os marcadores disponíveis no iPad sem sobrescrevê-los. A porcentagem aparece quando o Quadro consegue contar as páginas.
 
 ### Capas
 
@@ -75,6 +92,8 @@ O Quadro usa a primeira página do PDF como capa. Em **Vídeos** e **Neste PC**,
 As capas do iPad aparecem em segundo plano. Você já pode navegar enquanto elas carregam. Se tirar o cabo antes do fim, clique em **Sincronizar** quando conectar o iPad de novo.
 
 As miniaturas do iPad ficam em `%LOCALAPPDATA%\Quadro\Capas` no Windows. Para liberar o espaço, feche o Quadro e apague essa pasta. As imagens voltam na próxima sincronização. Se não der para ler a imagem de um arquivo, a biblioteca continua mostrando o título.
+
+### Renomear e excluir
 
 **Renomear um PDF.** Depois do primeiro envio, abra o iBooks no iPad e espere a capa aparecer na coleção **PDFs**. Dê dois cliques no botão Início e deslize o iBooks para cima. No Quadro, clique na capa, escolha **Renomear** e salve. O título muda sem substituir o PDF nem apagar os marcadores.
 

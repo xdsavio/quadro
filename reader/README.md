@@ -1,6 +1,8 @@
 # Quadro Reader 0.8.0 para iPad
 
-Protótipo nativo em retrato para iPad 2, iOS 8.4 e ARMv7. O ZIP experimental contém um pacote .app sem assinatura. A versão instalada para os testes no iPad 2 com iOS 8.4.1 recebeu uma assinatura local em separado. O Quadro para Windows não instala o leitor no iPad.
+Leitor de PDFs em tela cheia para iPad 2 com iOS 8.4.1 e jailbreak. Funciona offline, em retrato, e mantém o progresso separado do iBooks.
+
+O [pacote ARMv7 da versão 0.8.0](https://github.com/xdsavio/quadro/releases/download/v0.8.0/QuadroReader-0.8.0-armv7-sem-assinatura.zip) é uma compilação experimental sem assinatura. O ZIP contém a pasta .app para desenvolvedores. Para usá-la no aparelho, é necessário assinar o aplicativo e ter acesso às pastas de leitura. A instalação do Quadro no Windows não instala o Reader no iPad.
 
 ## Biblioteca e controles
 

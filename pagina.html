@@ -5,7 +5,7 @@
 <img id="sheet" alt=""><div id="load">Carregando…</div>
 <div id="bar"><!--MENU--><button onclick="go(n-1)">Anterior</button><input type="number" min="1" id="num" onchange="go(+this.value)"> / TOTAL_PAGES
 <button onclick="go(n+1)">Próxima</button><button id="mode" onclick="rtl=!rtl;save();label()"></button><a href="livro.pdf">PDF para iBooks</a>
-<div id="tip"><span id="position"></span> Toque nas laterais para virar a página ou no centro para abrir o menu. <a rel="noreferrer" href="https://github.com/xdsavio/quadro/tree/v0.4.0">Código-fonte</a></div></div>
+<div id="tip"><span id="position"></span> Toque nas laterais para virar a página ou no centro para abrir o menu. <a rel="noreferrer" href="https://github.com/xdsavio/quadro/tree/v0.8.0">Código-fonte</a></div></div>
 <script>
 function el(id){return document.getElementById(id)}
 var n=1,total=TOTAL_PAGES,rtl=RTL_DEFAULT,key='BOOK_KEY',pic=el('sheet'),bar=el('bar'),next=new Image();
