@@ -19,6 +19,17 @@ def sample():
 
 
 class Covers(unittest.TestCase):
+    def test_usb_uses_unique_known_tablet(self):
+        ids=['phone','tablet']
+        with self.assertRaises(ValueError):ipad.choose_usb(ids)
+        covers.folder('tablet').mkdir(parents=True)
+        self.assertEqual(ipad.choose_usb(ids),'tablet')
+        covers.folder('phone').mkdir(parents=True)
+        with self.assertRaises(ValueError):ipad.choose_usb(ids)
+        self.assertEqual(ipad.choose_usb(ids,'tablet'),'tablet')
+        with self.assertRaises(ValueError):ipad.choose_usb(['phone'],'tablet')
+        with self.assertRaises(ValueError):ipad.choose_usb([],'tablet')
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

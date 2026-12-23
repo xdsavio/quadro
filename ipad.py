@@ -11,19 +11,31 @@ VLC='VLC'
 SHELF='Leitura'
 BOOKS='iBooks'
 
+def choose_usb(ids,expected=None):
+    if not ids:
+        raise ValueError('Conecte um iPad por USB e desbloqueie a tela.')
+    if expected:
+        if ids.count(expected)!=1:
+            raise ValueError('O dispositivo mudou. Sincronize a biblioteca.')
+        return expected
+    if len(ids)==1:return ids[0]
+    # Não abrir sessões nos demais aparelhos para descobrir de quem são.
+    from covers import folder
+    known=[uid for uid in ids if folder(uid).is_dir()]
+    if len(known)==1:return known[0]
+    raise ValueError('Deixe apenas um iPad conectado.')
+
 @asynccontextmanager
 async def device(expected=None):
     import os
     if os.getenv('QUADRO_OFFLINE')=='1':
         raise ConnectionError('Modo local')
     ids=[x.serial for x in await list_devices() if x.is_usb]
-    if len(ids)!=1:
-        raise ValueError('Conecte um iPad por USB e desbloqueie a tela.' if not ids else 'Deixe apenas um iPad conectado.')
-    if expected and expected!=ids[0]:raise ValueError('O dispositivo mudou. Sincronize a biblioteca.')
-    async with await create_using_usbmux(serial=ids[0],connection_type='USB',autopair=False) as d:
+    uid=choose_usb(ids,expected)
+    async with await create_using_usbmux(serial=uid,connection_type='USB',autopair=False) as d:
         if not d.product_type.startswith('iPad') or not d.paired:
             raise ValueError('Desbloqueie o iPad e confirme a conexão nos Dispositivos Apple.')
-        yield d,ids[0]
+        yield d,uid
 
 @asynccontextmanager
 async def storage(d,area,create=False):

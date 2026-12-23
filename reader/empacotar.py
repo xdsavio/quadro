@@ -37,10 +37,17 @@ def verify(raw):
     position=28
     deps=set()
     commands=set()
+    segments=[]
+    symbols=None
     for _ in range(header[4]):
         cmd,size=struct.unpack_from('<II',raw,position)
         if size<8 or position+size>len(raw):raise ValueError('Comando inválido')
         commands.add(cmd)
+        if cmd==1:
+            addr,_,offset,length=struct.unpack_from('<4I',raw,position+24)
+            segments.append((addr,offset,length))
+        elif cmd==2:
+            symbols=struct.unpack_from('<4I',raw,position+8)
         if cmd==12:
             start=position+struct.unpack_from('<I',raw,position+8)[0]
             lib=raw[start:position+size].split(b'\0')[0].decode()
@@ -53,6 +60,21 @@ def verify(raw):
     if position!=28+header[5] or not {0x25,0x80000028,0xe}<=commands:
         raise ValueError(f'Cabeçalho incompleto {commands}')
     if not any(lib.endswith('/UIKit') for lib in deps):raise ValueError('UIKit ausente')
+    # Atribuir window sobre o ponteiro isa derruba o app no primeiro acesso.
+    if not symbols:raise ValueError('Faltam os símbolos de desenvolvimento')
+    offset,count,strings,size=symbols
+    fields={b'_OBJC_IVAR_$_QuadroDelegate._window',b'_OBJC_IVAR_$_Reader._pdf'}
+    for i in range(count):
+        name,_,_,_,value=struct.unpack_from('<IBBHI',raw,offset+i*12)
+        label=raw[strings+name:strings+size].split(b'\0',1)[0]
+        if label not in fields:continue
+        for addr,pos,length in segments:
+            if 0<=value-addr<=length-4:
+                field=struct.unpack_from('<I',raw,pos+value-addr)[0]
+                if field<4 or field%4:raise ValueError('Campo Objective-C sobreposto ao cabeçalho')
+                fields.remove(label)
+                break
+    if fields:raise ValueError('Campos de inicialização ausentes')
     return sorted(deps)
 
 

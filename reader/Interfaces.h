@@ -29,6 +29,10 @@ static inline CGSize CGSizeMake(float w,float h){return (CGSize){w,h};}
 #define UIControlStateHighlighted 1
 #define NSTextAlignmentCenter 1
 #define UIViewContentModeScaleAspectFit 1
+#define UIViewContentModeScaleAspectFill 2
+#define UIGestureRecognizerStateEnded 3
+#define UIControlEventValueChanged (1u<<12)
+typedef void *CGImageRef;
 #define UIButtonTypeCustom 0
 #define kCGPDFCropBox 1
 #define NSOrderedAscending (-1)
@@ -36,8 +40,13 @@ static inline CGSize CGSizeMake(float w,float h){return (CGSize){w,h};}
 @class NSString,NSArray,NSDictionary,NSData,NSURL,NSError,UIColor,UIFont,UIImage,UIView,UIViewController,UILabel,UIGestureRecognizer;
 @protocol UIApplicationDelegate @end
 @protocol UIScrollViewDelegate @end
+@protocol UIGestureRecognizerDelegate @end
 __attribute__((objc_root_class))
-@interface NSObject
+// O primeiro ponteiro pertence ao runtime. Sem ele, o setter de window
+// sobrescreve a classe do delegado na primeira atribuição.
+@interface NSObject {
+    Class isa;
+}
 + (id)alloc;
 + (id)new;
 + (Class)class;
@@ -104,26 +113,36 @@ __attribute__((objc_root_class))
 - (BOOL)createDirectoryAtPath:(NSString*)path withIntermediateDirectories:(BOOL)flag attributes:(NSDictionary*)a error:(NSError**)err;
 @end
 @interface UIColor:NSObject
++ (instancetype)clearColor;
 + (instancetype)colorWithRed:(CGFloat)r green:(CGFloat)g blue:(CGFloat)b alpha:(CGFloat)a;
 + (instancetype)whiteColor;
 + (instancetype)blackColor;
 @end
 @interface UIFont:NSObject
++ (instancetype)fontWithName:(NSString*)name size:(CGFloat)size;
 + (instancetype)boldSystemFontOfSize:(CGFloat)s;
 + (instancetype)systemFontOfSize:(CGFloat)s;
 @end
+@interface CALayer:NSObject
+@property CGFloat cornerRadius;
+@end
 @interface UIView:NSObject
+@property(readonly) CALayer *layer;
+@property BOOL opaque;
 - (instancetype)initWithFrame:(CGRect)rect;
 @property CGRect frame,bounds;
 @property CGPoint center;
 @property BOOL hidden,userInteractionEnabled;
+@property BOOL clipsToBounds;
 @property NSInteger tag,contentMode;
 @property(retain) UIColor *backgroundColor;
+- (void)sizeToFit;
 - (void)addSubview:(UIView*)v;
 - (void)removeFromSuperview;
 - (void)addGestureRecognizer:(UIGestureRecognizer*)g;
 @end
 @interface UIViewController:NSObject
+@property BOOL automaticallyAdjustsScrollViewInsets;
 @property(retain) UIView *view;
 - (void)viewDidLoad;
 - (void)viewDidLayoutSubviews;
@@ -147,6 +166,11 @@ __attribute__((objc_root_class))
 @interface UIControl:UIView
 - (void)addTarget:(id)target action:(SEL)action forControlEvents:(NSUInteger)events;
 @end
+@interface UISlider:UIControl
+@property float minimumValue,maximumValue,value;
+@property BOOL continuous;
+@property(retain) UIColor *minimumTrackTintColor;
+@end
 @interface UIButton:UIControl
 + (instancetype)buttonWithType:(NSInteger)type;
 @property(readonly) UILabel *titleLabel;
@@ -160,14 +184,24 @@ __attribute__((objc_root_class))
 @property(assign) id<UIScrollViewDelegate> delegate;
 - (void)setZoomScale:(CGFloat)scale animated:(BOOL)flag;
 @end
-@interface UIImage:NSObject @end
+@interface UIImage:NSObject
+@property(readonly) CGImageRef CGImage;
+@property(readonly) CGSize size;
++ (instancetype)imageWithCGImage:(CGImageRef)image;
+@end
 @interface UIImageView:UIView
 @property(retain) UIImage *image;
 @end
 @interface UIGestureRecognizer:NSObject
+@property(assign) id<UIGestureRecognizerDelegate> delegate;
+@property(readonly) NSInteger state;
 - (instancetype)initWithTarget:(id)target action:(SEL)selector;
 - (CGPoint)locationInView:(UIView*)view;
 - (void)requireGestureRecognizerToFail:(UIGestureRecognizer*)g;
+@end
+@interface UIPanGestureRecognizer:UIGestureRecognizer
+@property NSUInteger maximumNumberOfTouches;
+- (CGPoint)translationInView:(UIView*)view;
 @end
 @interface UITapGestureRecognizer:UIGestureRecognizer
 @property NSUInteger numberOfTapsRequired;
@@ -186,6 +220,17 @@ extern void CGContextTranslateCTM(CGContextRef,CGFloat,CGFloat);
 extern void CGContextScaleCTM(CGContextRef,CGFloat,CGFloat);
 extern void CGContextConcatCTM(CGContextRef,CGAffineTransform);
 extern void CGContextDrawPDFPage(CGContextRef,CGPDFPageRef);
+typedef void *CGColorSpaceRef;
+extern CGColorSpaceRef CGColorSpaceCreateDeviceRGB(void);
+extern void CGColorSpaceRelease(CGColorSpaceRef);
+extern CGContextRef CGBitmapContextCreate(void*,size_t,size_t,size_t,size_t,CGColorSpaceRef,unsigned);
+extern CGImageRef CGBitmapContextCreateImage(CGContextRef);
+extern void CGContextRelease(CGContextRef);
+extern size_t CGBitmapContextGetBytesPerRow(CGContextRef);
+extern size_t CGBitmapContextGetBitsPerPixel(CGContextRef);
+extern void *CGBitmapContextGetData(CGContextRef);
+extern CGImageRef CGImageCreateWithImageInRect(CGImageRef,CGRect);
+extern void CGImageRelease(CGImageRef);
 extern void CGContextSetRGBFillColor(CGContextRef,CGFloat,CGFloat,CGFloat,CGFloat);
 extern void CGContextFillRect(CGContextRef,CGRect);
 extern void UIGraphicsBeginImageContextWithOptions(CGSize,BOOL,CGFloat);

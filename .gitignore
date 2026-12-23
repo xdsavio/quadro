@@ -23,6 +23,7 @@
 !/reader/
 !/reader/Reader.m
 !/reader/Interfaces.h
+!/reader/Crop.h
 !/reader/empacotar.py
 !/reader/README.md
 !/reader/compilar.py

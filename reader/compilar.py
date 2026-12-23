@@ -42,7 +42,7 @@ for name in sorted(symbols('Reader.o')):
  else:raise ValueError(name)
  imports[lib].append(name)
 imports['libSystem.B'].append('dyld_stub_binder')
-args=['-arch','armv7','-ios_version_min','8.4','-Z']
+args=['-arch','armv7','-ios_version_min','8.4','-sdk_version','8.4','-Z']
 cmd=[ld]+args
 files=[]
 for lib,names in imports.items():

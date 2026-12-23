@@ -18,7 +18,7 @@ O programa usa o .NET Framework do Windows x64. Não precisa instalar Python ou 
 
 ### Conectar o iPad
 
-Para enviar arquivos, o Windows precisa reconhecer o iPad. Instale os componentes USB da Apple, conecte só um iPad e desbloqueie a tela. Se aparecer **Confiar**, confirme no aparelho. No Quadro, clique em **Sincronizar** ou pressione **F5**.
+Para enviar arquivos, o Windows precisa reconhecer o iPad. Instale os componentes USB da Apple, conecte só um iPad e desbloqueie a tela. Se aparecer **Confiar**, confirme no aparelho. No Quadro, clique em **Sincronizar** ou pressione **F5**. Se houver vários aparelhos USB, o Quadro reconhece o iPad pela pasta local de capas. Em caso de dúvida, deixe só o iPad conectado.
 
 O envio direto ao iBooks foi testado em iOS 8.4.1. Em outras versões, a estrutura da biblioteca pode mudar. Faça uma cópia dos seus PDFs antes de usar. Ele depende de um catálogo local de PDFs já existente. Para receber vídeos, instale o VLC no iPad.
 
@@ -66,7 +66,7 @@ O lápis permite revisar os títulos em lote. Abra uma coleção ou use a busca 
 
 Para ler um PDF, abra **Neste PC → capa → Abrir no Quadro Reader**. Use as setas, o botão de largura, F11 e o modo Mangá. Os marcadores do PC ficam em %LOCALAPPDATA%\Quadro\Leitura. A posição é retomada quando você reabre o mesmo PDF.
 
-A biblioteca do iPad mostra os marcadores disponibilizados pelo iBooks e, se houver, os do Quadro Reader experimental. Eles são independentes. A porcentagem só aparece quando a contagem de páginas está disponível. A integração com o iOS precisa de validação no aparelho. O [leitor experimental para iPad](reader/) é um pacote separado.
+A biblioteca do iPad mostra os marcadores disponibilizados pelo iBooks e, se houver, os do Quadro Reader experimental. Eles são independentes. A porcentagem só aparece quando a contagem de páginas está disponível. A leitura dos dois marcadores foi verificada no iPad 2 com iOS 8.4.1. O [leitor experimental para iPad](reader/) é um pacote separado.
 
 ### Capas
 
