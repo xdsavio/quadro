@@ -16,6 +16,11 @@ typedef void *CGContextRef;
 typedef void *CGPDFDocumentRef;
 typedef void *CGPDFPageRef;
 typedef void *CGPDFDictionaryRef;
+typedef void *CGPDFObjectRef;
+typedef void *CGPDFStreamRef;
+typedef int CGPDFInteger;
+typedef int CGPDFDataFormat;
+typedef const void *CFDataRef;
 typedef void *CGPDFStringRef;
 typedef const void *CFURLRef;
 static inline CGRect CGRectMake(float x,float y,float w,float h){return (CGRect){{x,y},{w,h}};}
@@ -96,6 +101,8 @@ __attribute__((objc_root_class))
 - (void)setObject:(id)obj forKeyedSubscript:(id)key;
 @end
 @interface NSData:NSObject
+@property(readonly) NSUInteger length;
+@property(readonly) const void *bytes;
 + (instancetype)dataWithContentsOfFile:(NSString*)file;
 - (BOOL)writeToFile:(NSString*)file atomically:(BOOL)flag;
 @end
@@ -133,7 +140,8 @@ __attribute__((objc_root_class))
 - (instancetype)initWithFrame:(CGRect)rect;
 @property CGRect frame,bounds;
 @property CGPoint center;
-@property BOOL hidden,userInteractionEnabled;
+@property(getter=isHidden) BOOL hidden;
+@property(getter=isUserInteractionEnabled) BOOL userInteractionEnabled;
 @property BOOL clipsToBounds;
 @property NSInteger tag,contentMode;
 @property(retain) UIColor *backgroundColor;
@@ -186,6 +194,7 @@ __attribute__((objc_root_class))
 - (void)setZoomScale:(CGFloat)scale animated:(BOOL)flag;
 @end
 @interface UIImage:NSObject
++ (instancetype)imageWithData:(NSData*)data;
 @property(readonly) CGImageRef CGImage;
 @property(readonly) CGSize size;
 + (instancetype)imageWithCGImage:(CGImageRef)image;
@@ -213,6 +222,15 @@ extern CGPDFDocumentRef CGPDFDocumentCreateWithURL(CFURLRef);
 extern void CGPDFDocumentRelease(CGPDFDocumentRef);
 extern size_t CGPDFDocumentGetNumberOfPages(CGPDFDocumentRef);
 extern CGPDFDictionaryRef CGPDFDocumentGetInfo(CGPDFDocumentRef);
+extern CGPDFDictionaryRef CGPDFPageGetDictionary(CGPDFPageRef);
+extern size_t CGPDFDictionaryGetCount(CGPDFDictionaryRef);
+extern _Bool CGPDFDictionaryGetDictionary(CGPDFDictionaryRef,const char*,CGPDFDictionaryRef*);
+extern _Bool CGPDFDictionaryGetStream(CGPDFDictionaryRef,const char*,CGPDFStreamRef*);
+extern _Bool CGPDFDictionaryGetInteger(CGPDFDictionaryRef,const char*,CGPDFInteger*);
+extern _Bool CGPDFDictionaryGetName(CGPDFDictionaryRef,const char*,const char**);
+extern void CGPDFDictionaryApplyFunction(CGPDFDictionaryRef,void(*)(const char*,CGPDFObjectRef,void*),void*);
+extern CGPDFDictionaryRef CGPDFStreamGetDictionary(CGPDFStreamRef);
+extern CFDataRef CGPDFStreamCopyData(CGPDFStreamRef,CGPDFDataFormat*);
 extern _Bool CGPDFDictionaryGetString(CGPDFDictionaryRef,const char *,CGPDFStringRef *);
 extern const void *CGPDFStringCopyTextString(CGPDFStringRef);
 extern CGPDFPageRef CGPDFDocumentGetPage(CGPDFDocumentRef,size_t);
@@ -223,6 +241,7 @@ extern void CGContextConcatCTM(CGContextRef,CGAffineTransform);
 extern void CGContextSetInterpolationQuality(CGContextRef,int);
 extern void CGContextSetShouldAntialias(CGContextRef,_Bool);
 extern void CGContextDrawPDFPage(CGContextRef,CGPDFPageRef);
+extern void CGContextDrawImage(CGContextRef,CGRect,CGImageRef);
 typedef void *CGColorSpaceRef;
 extern CGColorSpaceRef CGColorSpaceCreateDeviceRGB(void);
 extern void CGColorSpaceRelease(CGColorSpaceRef);

@@ -10,7 +10,7 @@ O leitor procura PDFs em /var/mobile/Media/Leitura e nos registros locais de Boo
 - Para avançar numa HQ, deslize para a esquerda ou toque na lateral direita. No modo **Mangá**, deslize para a direita ou toque na lateral esquerda.
 - Toque no centro para mostrar os controles. Arraste a barra inferior para pular para outra página.
 - **Página toda** mostra a folha inteira. **Largura** reduz as margens brancas e pretas na tela. Deslize para cima para ler o rodapé de uma página alta. O PDF original fica intacto.
-- Use a pinça ou o toque duplo para ampliar. Ao terminar o gesto, o Reader desenha a página de novo a partir do PDF, com resolução de até duas vezes a largura da tela. Com zoom, arrastar move a imagem. Volte ao tamanho inicial para virar a página.
+- Use a pinça ou o toque duplo para ampliar. Em páginas do Quadro com um único JPEG compatível, o Reader exibe a imagem original durante todo o gesto. Para as demais, o Reader redesenha a página em maior resolução e mantém o recorte. Com zoom, arrastar move a imagem. Volte ao tamanho inicial para virar a página.
 - Toque em **HQ** ou **Mangá** para inverter os gestos. A ordem das metades de uma página dupla é definida durante a conversão no Windows.
 - Uma página é pré-carregada. O leitor libera essa imagem quando o iOS informa pouca memória.
 
