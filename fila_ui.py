@@ -86,6 +86,7 @@ class Queue:
             self.pending.clear()
             for value in rows:
                 self.add_row(Path(value['file']),list(map(Path,value['subtitles'])),value)
+            self.table.setCurrentCell(new,0)
             self.table.selectRow(new)
         finally:
             self.rebuilding=False
@@ -105,13 +106,21 @@ class Queue:
             return
         total=0
         unknown=0
+        scanned=0
         for i,(f,subs) in enumerate(self.pending):
             try:
                 if not all(p.is_file() for p in subs):raise FileNotFoundError
                 stat=f.stat()
                 k=(f,stat.st_mtime_ns,stat.st_size,self.profile.currentText())
                 if k not in self.estimates:
-                    self.estimates[k]=fila.estimate(f,k[-1])[1]
+                    if scanned>=2:
+                        self.estimate.setText(f'Estimando tamanho · {i}/{len(self.pending)}')
+                        self.estimate_timer.start(35)
+                        return
+                    scanned+=1
+                    try:self.estimates[k]=fila.estimate(f,k[-1])[1]
+                    except Exception:self.estimates[k]=None
+                if self.estimates[k] is None:raise ValueError
                 total+=self.estimates[k]
                 msg='Estimativa de saída · '+media.size(self.estimates[k])
             except Exception:
@@ -120,7 +129,7 @@ class Queue:
             self.table.item(i,0).setToolTip(str(f)+'\n'+msg)
         estimate='≈ '+media.size(total) if total else ''
         if unknown:estimate+=f'   ·   {unknown} sem estimativa'
-        if self.info and total+500000000>self.info['free']:
+        if 'free' in self.info and total+500000000>self.info['free']:
             estimate+='   ·   Pode faltar espaço no iPad'
         self.estimate.setText(estimate.strip())
 
@@ -152,7 +161,8 @@ class Queue:
         fmt.currentIndexChanged.connect(self.queue_changed)
         progress=QProgressBar()
         progress.setRange(0,100)
-        progress.setFixedHeight(18)
+        progress.setStyleSheet('QProgressBar{margin:12px 5px;border-radius:6px;background:#292c36;color:#fff;font-size:12px;font-weight:600} QProgressBar::chunk {background:#8c4339;border-radius:6px}')
+        progress.setValue(0)
         progress.setAlignment(Qt.AlignCenter)
         progress.setFormat('Na fila')
         t.setCellWidget(i,3,progress)

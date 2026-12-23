@@ -65,7 +65,10 @@ class UpdatePanel:
         elif manual:
             box=QMessageBox(self.w)
             box.setWindowTitle('Atualizações')
-            box.setText('O Quadro está atualizado.\nVersão '+updates.VERSION)
+            if result.version==updates.VERSION:
+                box.setText('O Quadro está atualizado.\nVersão '+updates.VERSION)
+            else:
+                box.setText(f'Versão local {updates.VERSION}\nVersão publicada {result.version}')
             history=box.addButton('Histórico',QMessageBox.ActionRole)
             box.addButton('Fechar',QMessageBox.RejectRole)
             box.exec()

@@ -4,13 +4,13 @@
 
 Organize sua coleção de HQs, mangás e vídeos no Windows e envie por USB para o iPad. Os quadrinhos ficam no iBooks e os vídeos no VLC.
 
-**[Baixar para Windows x64](https://github.com/xdsavio/quadro/releases/download/v0.4.0/Quadro-0.4.0-Windows-x64.zip)** · [Versões](https://github.com/xdsavio/quadro/releases) · [Como instalar](#como-instalar)
+**0.8.0 · Versão local para testes** · [Versões públicas](https://github.com/xdsavio/quadro/releases) · [Como instalar](#como-instalar)
 
 ![Biblioteca de demonstração do Quadro com dez capas fictícias](docs/biblioteca.png)
 
 ## Como instalar
 
-1. Extraia o ZIP em uma pasta em que você possa gravar. Mantenha `Quadro.exe` e `_internal` juntos.
+1. Extraia o ZIP do Windows em uma pasta em que você possa gravar. Mantenha `Quadro.exe` e `_internal` juntos.
 2. Abra **Quadro.exe**. Na primeira vez, o Quadro baixa cerca de 315 MB de componentes. Reserve 2 GB livres para a instalação. Depois, as bibliotecas ocupam cerca de 782 MB em `%LOCALAPPDATA%\Quadro\Bibliotecas`.
 3. Para criar um atalho, clique com o botão direito em **Quadro.exe** e escolha **Enviar para → Área de trabalho**. No Windows 11, essa opção fica em **Mostrar mais opções**.
 
@@ -25,12 +25,14 @@ O envio direto ao iBooks foi testado em iOS 8.4.1. Em outras versões, a estrutu
 ## Enviar arquivos
 
 1. Arraste os arquivos para a janela ou clique em **Adicionar**.
-2. Na **Fila de envio**, confira o título e o formato. Para numerar uma coleção, preencha **Nome da série**, escolha o primeiro número e clique em **Numerar**. A ordem segue a fila.
+2. Na **Fila de envio**, confira o título e o formato. Para numerar uma coleção, preencha **Nome da série**, escolha o primeiro número e clique em **Numerar**. Arraste o número à esquerda para mudar a ordem ou use as setas. Para numerar algumas edições, selecione as linhas com Ctrl ou Shift. Sem seleção, a numeração vale para toda a fila.
 3. Clique no botão de envio. Deixe o cabo conectado até a fila terminar.
 
 Se preferir converter agora e enviar depois, clique em **Salvar no PC**. O resultado fica em `Downloads\Para o iPad` e aparece em **Neste PC**. O Quadro mantém o original. No envio direto, usa uma pasta temporária e reserva pelo menos 500 MB livres no iPad.
 
 ![Fila com exemplos de arquivos e títulos editáveis](docs/fila.png)
+
+A fila estima o tamanho pelo número de páginas ou pela duração dos vídeos. O tamanho final depende do conteúdo. O tempo restante é calculado durante o processamento. Para interromper, use **Cancelar operação**. Itens concluídos saem da fila e os pendentes ficam disponíveis para nova tentativa. O Quadro conserva caminhos e títulos em %LOCALAPPDATA%\Quadro\fila.json. Nenhuma transferência começa ao recuperar a fila. Se um cabo for removido, sincronize e confira os itens antes de tentar novamente.
 
 ### HQs e mangás
 
@@ -38,7 +40,11 @@ O Quadro converte PDF, CBZ, CBR, ZIP e RAR em PDF. Os arquivos compactados preci
 
 O formato define qual metade de uma página dupla aparece primeiro. **HQ** começa pela esquerda e **Mangá** pela direita. Confira a sugestão na fila. Para mudar a ordem depois da conversão, comece de novo pelo original.
 
-**PDF leve** limita a página a 1.024 pixels. Deixe a opção desmarcada se costuma ampliar os balões.
+Em **Prévia**, use as setas para conferir as metades de uma página dupla. Alterne os perfis e clique em **100%** para ver a página em 768 × 1.024. **Usar na fila** aplica as opções aos quadrinhos pendentes. O tamanho indicado na prévia é uma projeção pela página visível.
+
+- **Normal** usa até 1.536 pixels e preserva imagens compatíveis em PDFs.
+- **Leve** usa até 1.024 pixels no lado maior.
+- **Adaptativo** usa até 1.152, 1.536 ou 1.792 pixels conforme os detalhes da página. A prévia permite limitar o recorte de margens brancas a 3%, 6% ou 9% por lado, ou desligá-lo. Use o original para preservar os detalhes.
 
 ### Vídeos com legenda
 
@@ -51,6 +57,16 @@ A legenda passa a fazer parte da imagem. Para trocar o idioma, converta o origin
 ## Organizar a biblioteca
 
 Use **Ctrl+F** para buscar um título. O botão ao lado da ordenação alterna entre capas e lista.
+
+### Coleções e leitura
+
+O botão de pasta agrupa títulos numerados. Abra uma coleção para conferir os intervalos sem edição. A busca mostra volumes individuais. Os grupos só afetam a visualização no Windows.
+
+O lápis permite revisar os títulos em lote. Abra uma coleção ou use a busca para limitar a lista. Um conflito interrompe a operação. Alterações já concluídas são mantidas. Feche o iBooks no iPad antes de renomear. O Quadro avisa se encontrar cópias com o mesmo identificador de conteúdo no iBooks. Também confere arquivos idênticos no mesmo envio.
+
+Para ler um PDF, abra **Neste PC → capa → Abrir no Quadro Reader**. Use as setas, o botão de largura, F11 e o modo Mangá. Os marcadores do PC ficam em %LOCALAPPDATA%\Quadro\Leitura. A posição é retomada quando você reabre o mesmo PDF.
+
+A biblioteca do iPad mostra os marcadores disponibilizados pelo iBooks e, se houver, os do Quadro Reader experimental. Eles são independentes. A porcentagem só aparece quando a contagem de páginas está disponível. A integração com o iOS precisa de validação no aparelho. O [leitor experimental para iPad](reader/) é um pacote separado.
 
 ### Capas
 
@@ -103,6 +119,6 @@ Para criar o ZIP em uma pasta nova, execute `.venv/Scripts/python.exe pacotes.py
 
 ## Licença
 
-O Quadro é distribuído sob a [GNU AGPL v3 ou posterior](LICENSE), sem garantia. O [código da versão 0.4.0](https://github.com/xdsavio/quadro/tree/v0.4.0) inclui os fontes do inicializador e do atualizador para Windows.
+O Quadro é distribuído sob a [GNU AGPL v3 ou posterior](LICENSE), sem garantia. O projeto inclui os fontes do inicializador e do atualizador para Windows.
 
 Os componentes baixados separadamente têm licenças próprias. Consulte [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html), [Qt for Python](https://doc.qt.io/qtforpython-6/licenses.html), [pymobiledevice3](https://github.com/doronz88/pymobiledevice3), [PyAV](https://github.com/PyAV-Org/PyAV), [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) e [FFmpeg](https://ffmpeg.org/legal.html). O ZIP do Quadro não inclui essas bibliotecas.

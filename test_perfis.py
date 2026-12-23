@@ -41,6 +41,27 @@ class Tests(unittest.TestCase):
                 self.assertEqual(Image.open(io.BytesIO(pages[0])).size,(768,1024))
             self.assertEqual(list(path.parent.iterdir()),[path])
 
+    def test_reader(self):
+        import app,leitura_pc,os
+        from unittest.mock import patch
+        qt=app.QApplication.instance() or app.application()
+        with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,LOCALAPPDATA=folder):
+            src=example(Path(folder)/'Exemplo.cbz')
+            f=leitura_pc.leitor.convert(src,order='manga',output_dir=Path(folder))
+            reader=leitura_pc.Reader(None,f)
+            reader.setAttribute(app.Qt.WA_DontShowOnScreen)
+            reader.show()
+            qt.processEvents()
+            self.assertTrue(reader.rtl.isChecked())
+            reader.preload()
+            self.assertEqual(len(reader.cached),2)
+            reader.direction(-1)
+            self.assertEqual(reader.page,2)
+            reader.close()
+            again=leitura_pc.Reader(None,f)
+            self.assertEqual(again.page,2)
+            again.dispose()
+
     def test_offset(self):
         rec={'annotationAssetID':'ABC','annotationType':3,'annotationModificationDate':datetime(2024,1,2),
              'plUserData':plistlib.dumps({'pageOffset':12})}
@@ -48,7 +69,7 @@ class Tests(unittest.TestCase):
             dict(rec,annotationType=1),dict(rec,plUserData=b'invalid'),
             dict(rec,annotationModificationDate=datetime(2024,1,1),plUserData=plistlib.dumps({'pageOffset':0}))]}})
         self.assertEqual(progresso.ibooks(raw),{'abc':13})
-        self.assertEqual(progresso.describe({'page':13,'total':57}),'13/57  ·  22%')
+        self.assertEqual(progresso.describe({'page':13,'total':57}),'13/57  ·  23%')
         class Device:
             async def stat(self,path):
                 return {'st_ifmt':'S_IFREG','st_size':20}

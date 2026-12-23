@@ -19,6 +19,13 @@
 !/progresso.py
 !/catalogo.py
 !/test_perfis.py
+!/leitura_pc.py
+!/reader/
+!/reader/Reader.m
+!/reader/Interfaces.h
+!/reader/empacotar.py
+!/reader/README.md
+!/reader/compilar.py
 !/colecoes.py
 !/fila.py
 !/fila_ui.py

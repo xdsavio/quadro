@@ -97,3 +97,6 @@ class Covers(unittest.TestCase):
             covers.load('ipad',items,out.__setitem__)
         self.assertEqual(list(out),[items[1]['cover_key']])
         self.assertTrue(out[items[1]['cover_key']])
+        items[1]['progress']={'page':1}
+        covers.prime('ipad',items)
+        self.assertGreaterEqual(items[1]['progress']['total'],1)

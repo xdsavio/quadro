@@ -9,7 +9,7 @@ from updates import VERSION
 
 FILES = """app.py covers.py ibooks.py ipad.py leitor.py legendas.py media.py
 pagina.html paginas_ipad.py Quadro.png seta.svg update_panel.py updates.py
-video_art.py wifi.py adaptativo.py previa.py progresso.py catalogo.py colecoes.py fila.py fila_ui.py windows.lock preparar.py LICENSE""".split()
+video_art.py wifi.py adaptativo.py previa.py progresso.py leitura_pc.py catalogo.py colecoes.py fila.py fila_ui.py windows.lock preparar.py LICENSE""".split()
 
 
 def build(folder):
@@ -33,7 +33,7 @@ def build(folder):
     manual = re.sub(r"(?m)^(<img |!\[|\*\*\[Baixar ).*\n", "", manual)
     manual = re.sub(r"(?m)^#+ ", "", manual).replace("**","").replace(chr(96),"")
     manual = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", manual).strip()
-    manual += f"\n\nGNU AGPL v3 ou posterior. Consulte _internal/LICENSE.\nCódigo-fonte: https://github.com/xdsavio/quadro/tree/v{VERSION}\n"
+    manual += f"\n\nGNU AGPL v3 ou posterior. Consulte _internal/LICENSE.\nProjeto no GitHub: https://github.com/xdsavio/quadro\n"
     (root / "Como usar.txt").write_bytes(manual.encode("utf-8-sig"))
     target = folder / f"Quadro-{VERSION}-Windows-x64.zip"
     with zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED) as archive:

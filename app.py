@@ -5,7 +5,7 @@ from PySide6.QtCore import *
 from PySide6.QtGui import *
 from PySide6.QtSvg import QSvgRenderer
 import media, legendas, ipad, wifi, leitor
-import updates, update_panel, covers, catalogo, previa, progresso
+import updates, update_panel, covers, catalogo, previa, progresso, leitura_pc
 from colecoes import Collections
 from fila_ui import Queue
 from media import clean,size,LOCAL
@@ -212,6 +212,11 @@ class Cover(QAbstractButton):
         tag=self.item['name'].split('.')[-1].upper()
         if self.item['area']==SHELF and ' - Leve' in self.item['name']:tag='PDF leve'
         if 'members' in self.item:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor('#e3161820'))
+            p.drawRoundedRect(10,10,53,25,7,7)
+            p.setPen(QColor('#ff9986'))
+            p.drawText(QRect(11,10,51,25),Qt.AlignCenter,'≡  '+str(len(self.item['members'])))
             tag=str(len(self.item['members']))+(' vídeos' if video else ' edições')
             p.setPen(QColor('#ff9986'))
         mark=self.item.get('progress') if not self.item.get('members') else None
@@ -361,6 +366,7 @@ class Window(Queue, Collections, QMainWindow):
         self.batch=QLineEdit();self.batch.setPlaceholderText('Nome da série')
         self.start=QSpinBox();self.start.setButtonSymbols(QAbstractSpinBox.NoButtons);self.start.setRange(0,9999);self.start.setValue(1);self.start.setPrefix('Nº ');self.start.setFixedHeight(40);self.start.setFixedWidth(92);self.start.setToolTip('Primeiro número da série')
         v.addLayout(row(self.batch,self.start,button('Numerar',self.number),button('↑',lambda:self.shift(-1)),button('↓',lambda:self.shift(1)),button('Retirar',self.drop_rows)))
+        self.batch.setToolTip('Numerar usa a seleção ou, se não houver seleção, a fila inteira')
         self.table=QTableWidget(0,4);t=self.table;t.setHorizontalHeaderLabels(['Arquivo original','Novo título','Formato','Status'])
         t.setSelectionBehavior(QTableWidget.SelectRows);t.setAlternatingRowColors(True);t.verticalHeader().setVisible(False)
         t.verticalHeader().setDefaultSectionSize(48);t.setShowGrid(False);t.setWordWrap(False)
@@ -372,21 +378,26 @@ class Window(Queue, Collections, QMainWindow):
         empty_layout=QVBoxLayout(t.viewport());empty_layout.addWidget(self.empty_queue)
         self.profile=QComboBox()
         self.profile.addItems(['Normal','Leve','Adaptativo'])
+        self.profile.setMinimumWidth(142)
+        self.profile.setAccessibleName('Qualidade do PDF')
         self.margin=6
         self.preview_button=button('Prévia',lambda:previa.show(self))
         self.light=self.profile
         self.estimate=label('',MUTED)
         self.estimate.setToolTip('Estimativa aproximada pelo número de páginas e duração dos vídeos')
         self.estimate.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
-        v.addWidget(self.estimate)
+        self.preview_button.setToolTip('Ver como as páginas vão ficar no iPad')
+        self.estimate.setMinimumWidth(220)
+        v.addLayout(row(self.estimate,self.preview_button))
         self.local=button(' Salvar no PC',lambda:self.run_queue(False),'folder')
         self.send=button(' Enviar ao iPad',lambda:self.run_queue(True),'pad','main')
         self.place=QComboBox();self.place.addItems([BOOKS,SHELF])
         self.place.setEnabled(False)
         self.place.setToolTip('Destino dos PDFs no iPad')
+        self.preview_button.setFixedWidth(126)
         self.profile.setToolTip('Normal até 1.536 px · Leve até 1.024 px · Adaptativo de acordo com a página')
         self.local.setToolTip(str(LOCAL))
-        v.addLayout(row(self.light,self.preview_button,None,self.place,self.local,self.send))
+        v.addLayout(row(self.light,None,self.place,self.local,self.send))
         self.queue_setup(pane)
         self.place.currentIndexChanged.connect(self.counter)
         self.counter()
@@ -616,9 +627,9 @@ class Window(Queue, Collections, QMainWindow):
         v=col(d,24,15);v.addWidget(label(item['title'],'font-size:20px;font-weight:700',True))
         v.addWidget(label(item['name']+'   ·   '+size(item['bytes']),MUTED,True))
         for mark in (item.get('progress'),item.get('reader')):
-            if mark and (mark is not item.get('reader') or mark!=item.get('progress')):
+            if mark and mark!=item.get('reader'):
                 v.addWidget(label(mark['source']+'    ·    '+progresso.describe(mark),'color:#7addbc'))
-        if item.get('reader') and item['reader']==item.get('progress'):
+        if item.get('reader'):
             v.addWidget(label('Reader    ·    '+progresso.describe(item['reader']),'color:#7addbc'))
         def action(fn):
             d.accept();fn()
@@ -626,6 +637,8 @@ class Window(Queue, Collections, QMainWindow):
             v.addWidget(button('Renomear',lambda:action(lambda:self.rename_item(item)),k='edit',style='main'))
         if item['area']=='PC':
             f=item['path']
+            if f.suffix.lower()=='.pdf':
+                v.addWidget(button('Abrir no Quadro Reader',lambda:action(lambda:leitura_pc.open_local(self,f)),'book','main'))
             v.addWidget(button('Adicionar à fila',lambda:action(lambda:self.enqueue([f])),'queue','main'))
             if f.suffix.lower()=='.pdf':v.addWidget(button('Ler por Wi-Fi',lambda:action(lambda:self.share(f)),'wifi'))
             v.addWidget(button('Mostrar na pasta',lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(f.parent))),'folder'))

@@ -36,7 +36,8 @@ def describe(value):
     if not value:return ''
     if not valid(value):return f"Pág. {value['page']}"
     page,total=value['page'],value['total']
-    return f'{page}/{total}  ·  {100*page//total}%'
+    pct=100 if page==total else min(99,round(100*page/total))
+    return f'{page}/{total}  ·  {pct}%'
 
 
 async def read(a, items, supported):

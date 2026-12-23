@@ -66,6 +66,38 @@ class Library(unittest.TestCase):
         self.assertTrue((out/'A.pdf').exists())
         self.assertFalse((out/'B.pdf').exists())
 
+    def test_transfer_interruption(self):
+        stop=threading.Event()
+        src=example(self.root/'One.cbz')
+        sent=[]
+        async def fake(uid,file,progress,destination):
+            sent.append(file)
+            self.assertTrue(file.exists())
+            stop.set()
+            progress(30)
+        with patch.object(fila.ipad,'upload',fake):
+            result=fila.process([(src,[],'A','HQ')],'Normal',None,'iBooks','sample',stop,lambda _:None)
+        self.assertEqual(result,([],[],True))
+        self.assertTrue(src.exists())
+        self.assertFalse(sent[0].exists())
+
+    def test_group_browser(self):
+        qt=app.QApplication.instance() or app.application()
+        with patch.object(app,'LOCAL',self.root),patch.object(app.Window,'sync',lambda _:None):
+            w=app.Window()
+            w.items=[dict(name=f'{n}.pdf',title=f'Vega - {n}',area=app.BOOKS,bytes=2048) for n in (1,3)]
+            w.change(2)
+            cards=w.scroll.widget().findChildren(app.Cover)
+            self.assertEqual(len(cards),1)
+            cards[0].click()
+            self.assertIn('02',w.gaps.text())
+            self.assertEqual(len(w.scroll.widget().findChildren(app.Cover)),2)
+            w.leave_group()
+            w.search.setText('Vega - 3')
+            self.assertEqual(len(w.for_edit),1)
+            w.close()
+            qt.processEvents()
+
     def test_offline_queue(self):
         qt=app.QApplication.instance() or app.application()
         with patch.object(app,'LOCAL',self.root),patch.object(app.Window,'sync',lambda _:None):
