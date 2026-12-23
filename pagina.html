@@ -1,0 +1,27 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quadro</title>
+<style>
+*{box-sizing:border-box}body{min-height:100vh;margin:0;background:#101216;color:#fff;font:17px Helvetica,Arial}#sheet{display:block;margin:auto}#bar{position:fixed;bottom:0;width:100%;padding:16px 2%;text-align:center;background:rgba(18,22,29,.96);border-top:2px solid #ff7961}select{display:block;max-width:94%;margin:0 auto 8px;padding:6px;font-size:16px}button,a,input{font:inherit;color:white;background:#303844;border:0;padding:12px;border-radius:8px;margin:3px;text-decoration:none;display:inline-block}input{width:78px;text-align:center}a{color:#ff9581}#load{position:fixed;top:8px;left:10px;background:#171a21;padding:7px;border-radius:4px}#tip{color:#ccc;font-size:14px;margin:10px auto 0}
+</style>
+<img id="sheet" alt=""><div id="load">Carregando…</div>
+<div id="bar"><!--MENU--><button onclick="go(n-1)">Anterior</button><input type="number" min="1" id="num" onchange="go(+this.value)"> / TOTAL_PAGES
+<button onclick="go(n+1)">Próxima</button><button id="mode" onclick="rtl=!rtl;save();label()"></button><a href="livro.pdf">PDF para iBooks</a>
+<div id="tip"><span id="position"></span> Toque nas laterais para virar a página ou no centro para abrir o menu. <a rel="noreferrer" href="https://github.com/xdsavio/quadro/tree/v0.4.0">Código-fonte</a></div></div>
+<script>
+function el(id){return document.getElementById(id)}
+var n=1,total=TOTAL_PAGES,rtl=RTL_DEFAULT,key='BOOK_KEY',pic=el('sheet'),bar=el('bar'),next=new Image();
+var shown=0,oldKey='OLD_KEY';
+try{var restore=localStorage.getItem(key)!==null?key:oldKey;n=+localStorage.getItem(restore)||1;var saved=localStorage.getItem(restore+'r');if(saved!==null)rtl=saved==='1'}catch(e){}
+function save(){
+ if(!shown)return;
+ try{localStorage.setItem(key,String(shown));localStorage.setItem(key+'r',rtl?'1':'0');
+ el('position').textContent='Página '+shown+' salva.'}
+ catch(e){el('position').textContent='O navegador não conseguiu salvar a página '+shown+'.'}
+}
+function label(){el('mode').innerHTML=rtl?'Mangá ←':'HQ →'}
+function fit(){var w=window.innerWidth,h=window.innerHeight,s=Math.min(w/pic.naturalWidth,h/pic.naturalHeight);pic.style.width=Math.floor(pic.naturalWidth*s)+'px';pic.style.marginTop=Math.max(0,(h-pic.naturalHeight*s)/2)+'px'}
+function go(i){n=Math.max(1,Math.min(total,Math.round(i)||1));el('num').value=n;el('load').style.display='block';pic.src=''+n}
+pic.onload=function(){fit();shown=n;save();el('load').style.display='none';if(n<total)next.src=''+(n+1)};
+pic.onerror=function(){el('load').innerHTML='Falha ao carregar. Verifique a conexão com o PC.'};
+document.body.onclick=function(e){if(e.target!==pic&&e.target!==document.body)return;var x=e.clientX/window.innerWidth;if(x>.32&&x<.68)bar.style.display=bar.style.display==='none'?'block':'none';else go(n+(x<.5?-1:1)*(rtl?-1:1))};
+window.onresize=fit;label();go(n);
+</script></html>

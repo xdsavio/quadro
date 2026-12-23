@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<title>Quadro</title>
+<defs>
+<linearGradient id="a" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0.000" stop-color="#ff9755"/><stop offset="0.500" stop-color="#ff5d46"/><stop offset="1.000" stop-color="#ee2841"/></linearGradient>
+<linearGradient id="b" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0.000" stop-color="#ffecab"/><stop offset="1.000" stop-color="#ffbe55"/></linearGradient>
+<linearGradient id="c" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0.000" stop-color="#ffad58"/><stop offset="1.000" stop-color="#ff7037"/></linearGradient>
+<linearGradient id="d" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0.000" stop-color="#301c35"/><stop offset="1.000" stop-color="#161424"/></linearGradient>
+</defs>
+
+<path fill="url(#d)" d="M14 71Q14 26 60 26H196Q242 26 242 71V161Q242 199 206 206V231Q206 244 194 237L141 207H60Q14 207 14 161Z"/>
+<path fill="url(#b)" d="M26 75Q26 38 62 38H111L99 96H26Z"/>
+<path fill="url(#c)" d="M26 108H96L78 195H62Q26 195 26 160Z"/>
+<path fill="url(#a)" d="M123 38H194Q230 38 230 75V160Q230 195 194 195V220L151 195H90Z"/>
+<path fill="#fff9ed" d="M140 88Q140 78 149 83L193 109Q203 115 193 121L149 148Q140 153 140 142Z"/>
+</svg>
