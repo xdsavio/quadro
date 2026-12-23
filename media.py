@@ -6,15 +6,18 @@ BOOKS = {".cbr",".cbz",".pdf",".zip",".rar"}
 FORMATS = BOOKS | legendas.VIDEOS
 LOCAL = Path.home() / "Downloads" / "Para o iPad"
 
-def clean(stem):
-    name = re.sub(r"(?i)(?: - (?:Retrato|Leve))+$","",stem)
-    name = re.sub(r"^\s*\[[^\]]+\]\s*","",name)
-    name = re.sub(r"\[[^\]]*\]|\((?:480|720|1080|2160)p\)"," ",name,flags=re.I)
-    name = re.sub(r"(?i)\b(480p|720p|1080p|2160p|web-dl|webrip|bluray|x26[45])\b.*","",name)
-    name = re.sub(r"[_]+|(?<!\d)\.(?!\d)"," ",name)
-    name = " ".join(name.split()).strip(" -.")
-    name = re.sub(r"(?<![- ]) +(\d{1,3})$",r" - \1",name)
-    return name or stem
+from catalogo import suggest as clean
+
+
+def direction(f):
+    meta=None
+    if f.suffix.lower()=='.pdf':
+        with leitor.pdf.open(f) as doc:meta=leitor.layout.pdf_direction(doc)
+    else:
+        archive=leitor.zipfile.ZipFile if leitor.zipfile.is_zipfile(f) else leitor.rarfile.RarFile
+        with archive(f) as z:meta=leitor.layout.archive_direction(z)
+    return leitor.layout.direction(f,meta)
+
 
 def valid(name):
     name=name.strip()
@@ -37,7 +40,8 @@ def preview(path):
         return video_art.local(path) or b''
     return b''
 
-def prepare(src,subs,title,kind,light,folder,progress):
+def prepare(src,subs,title,kind,light,folder,progress,cancel=lambda:False):
+    light=light is True or light=='Leve'
     video = kind=='Vídeo'
     target = folder / (valid(title)+('.mp4' if video else '.pdf'))
     if target.exists():raise FileExistsError('Já existe uma cópia com esse nome. Escolha outro título.')
@@ -48,7 +52,7 @@ def prepare(src,subs,title,kind,light,folder,progress):
             if src.suffix.lower()=='.mp4' and src.parent.name=='Para o iPad' and not subs and not legendas.sidecars(src):
                 shutil.copyfile(src,tmp/target.name)
             else:
-                legendas.encode(leitor.imageio_ffmpeg.get_ffmpeg_exe(),src,tmp/target.name,subs,title=title)
+                legendas.encode(leitor.imageio_ffmpeg.get_ffmpeg_exe(),src,tmp/target.name,subs,title=title,cancel=cancel,progress=progress)
             result=tmp/target.name
         elif leitor.is_prepared(src,light):
             result=tmp/target.name
@@ -58,6 +62,7 @@ def prepare(src,subs,title,kind,light,folder,progress):
                 d.saveIncr()
         else:
             result=leitor.convert(src,light=light,order='manga' if kind=='Mangá' else 'hq',output_dir=tmp,custom_title=title,progress=progress)
+        if cancel():raise InterruptedError
         if target.exists():raise FileExistsError(target.name)
         result.rename(target)
     return target

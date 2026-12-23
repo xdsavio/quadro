@@ -9,7 +9,7 @@ from updates import VERSION
 
 FILES = """app.py covers.py ibooks.py ipad.py leitor.py legendas.py media.py
 pagina.html paginas_ipad.py Quadro.png seta.svg update_panel.py updates.py
-video_art.py wifi.py windows.lock preparar.py LICENSE""".split()
+video_art.py wifi.py catalogo.py colecoes.py fila.py fila_ui.py windows.lock preparar.py LICENSE""".split()
 
 
 def build(folder):

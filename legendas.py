@@ -93,7 +93,7 @@ def normalize(src, folder):
     return out
 
 
-def encode(exe, f, dest, explicit=None, title=None):
+def encode(exe, f, dest, explicit=None, title=None, cancel=lambda:False, progress=None):
     f = f.resolve()
     options = [] if explicit else tracks(exe, f)
     for sub in explicit or sidecars(f):
@@ -102,7 +102,7 @@ def encode(exe, f, dest, explicit=None, title=None):
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         folder = Path(tmp)
         output = folder / 'video.mp4'
-        args = [exe,'-nostdin','-hide_banner','-loglevel','error','-stats','-i',str(f)]
+        args = [exe,'-nostdin','-hide_banner','-loglevel','error','-nostats','-progress','pipe:1','-i',str(f)]
         import video_art
         cover = video_art.local(f, embedded_only=True)
         if cover:
@@ -134,6 +134,17 @@ def encode(exe, f, dest, explicit=None, title=None):
                  '-profile:v:0','main','-level:v:0','3.1','-preset:v:0','veryfast','-crf:v:0','21',
                  '-c:a','aac','-ac','2','-ar','48000','-b:a','128k',
                  '-metadata','title='+ (title or f.stem),'-movflags','+faststart','-n',str(output)]
-        if subprocess.run(args,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode:
-            raise ValueError('Falha na conversão. Confira o vídeo e a legenda. O original foi preservado.')
+        with subprocess.Popen(args,stdout=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as worker:
+            try:
+                for line in worker.stdout:
+                    if cancel():raise InterruptedError
+                    if progress and line.startswith(b'out_time_us='):
+                        val=line.partition(b'=')[2].strip()
+                        if val.isdigit():progress(int(val)/1000000)
+                if worker.wait():
+                    raise ValueError('Falha na conversão. Confira o vídeo e a legenda. O original foi preservado.')
+            finally:
+                if worker.poll() is None:
+                    worker.terminate()
+                    worker.wait()
         os.rename(output, dest)

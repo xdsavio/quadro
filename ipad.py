@@ -13,6 +13,9 @@ BOOKS='iBooks'
 
 @asynccontextmanager
 async def device(expected=None):
+    import os
+    if os.getenv('QUADRO_OFFLINE')=='1':
+        raise ConnectionError('Modo local')
     ids=[x.serial for x in await list_devices() if x.is_usb]
     if len(ids)!=1:
         raise ValueError('Conecte um iPad por USB e desbloqueie a tela.' if not ids else 'Deixe apenas um iPad conectado.')

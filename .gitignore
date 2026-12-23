@@ -13,6 +13,11 @@
 !/Quadro.png
 !/seta.svg
 !/test_ui.py
+!/test_biblioteca.py
+!/catalogo.py
+!/colecoes.py
+!/fila.py
+!/fila_ui.py
 !/test_covers.py
 !/test_video_art.py
 !/video_art.py

@@ -5,7 +5,9 @@ from PySide6.QtCore import *
 from PySide6.QtGui import *
 from PySide6.QtSvg import QSvgRenderer
 import media, legendas, ipad, wifi, leitor
-import updates, update_panel, covers
+import updates, update_panel, covers, catalogo
+from colecoes import Collections
+from fila_ui import Queue
 from media import clean,size,LOCAL
 from ipad import SHELF,BOOKS,VLC
 
@@ -135,7 +137,7 @@ class Compact(QAbstractButton):
         self.textlabel=label('','font-weight:600')
         self.textlabel.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         h.addWidget(self.textlabel,1)
-        suffix=Path(item['name']).suffix[1:].upper()
+        suffix=str(len(item['members']))+' itens' if 'members' in item else Path(item['name']).suffix[1:].upper()
         for val,wd in [(suffix,60),(size(item['bytes']),85)]:
             l=label(val,MUTED)
             l.setFixedWidth(wd)
@@ -207,6 +209,9 @@ class Cover(QAbstractButton):
         p.setPen(QColor('#a2a5b6'));p.setFont(QFont('Segoe UI',9))
         tag=self.item['name'].split('.')[-1].upper()
         if self.item['area']==SHELF and ' - Leve' in self.item['name']:tag='PDF leve'
+        if 'members' in self.item:
+            tag=str(len(self.item['members']))+(' vídeos' if video else ' edições')
+            p.setPen(QColor('#ff9986'))
         p.drawText(3,h+42,tag+'   ·   '+size(self.item['bytes']))
         p.end()
 
@@ -246,11 +251,14 @@ class Job(QThread):
         try:self.result.emit(self.fn(self.status.emit))
         except Exception as e:self.error.emit(str(e) or type(e).__name__)
 
-class Window(QMainWindow):
+class Window(Queue, Collections, QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle('Quadro');self.setWindowIcon(QIcon(str(ASSETS/'Quadro.png')))
         self.resize(1152,min(740,max(600,self.screen().availableGeometry().height()-60)));self.setMinimumSize(890,600);self.setAcceptDrops(True)
+        self.persist_enabled=bool(updates.location()) and '--verificar' not in sys.argv and os.getenv('QUADRO_OFFLINE')!='1'
+        self.estimates={}
+        self.active_group=None
         self.video_job=None;self.video_cards={}
         self.loader=None;self.cover_cards={};self.cover_index={};self.closing=False
         self.info={};self.items=[];self.pending=[];self.cache={};self.page=0;self.jobs=[];self.busy=False
@@ -307,42 +315,73 @@ class Window(QMainWindow):
         self.kind.setAccessibleName('Filtrar por formato')
         self.find=QShortcut(QKeySequence.Find,self)
         self.find.activated.connect(lambda:(self.search.setFocus(),self.search.selectAll()))
-        sh.addLayout(row(self.search,self.kind,self.sort,self.view))
+        self.grouping=button('',self.leave_group,'folder','view')
+        self.grouping.setCheckable(True)
+        self.grouping.setChecked(True)
+        self.grouping.setToolTip('Agrupar coleções')
+        self.grouping.setAccessibleName('Agrupar coleções')
+        self.edit_many=button('',self.rename_many,'edit','view')
+        self.edit_many.setToolTip('Renomear em lote')
+        self.edit_many.setAccessibleName('Renomear em lote')
+        self.duplicates=label('Cópias iguais','color:#ffb890')
+        sh.addLayout(row(self.search,self.kind,self.sort,self.grouping,self.edit_many,self.duplicates,self.view))
+        self.groupbar=QWidget()
+        self.groupname=label('','font-weight:700;font-size:17px')
+        self.groupname.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+        self.gaps=label('','color:#ffb895')
+        back=button('‹  Voltar',self.leave_group)
+        line=row(back,self.groupname,self.gaps)
+        line.setStretch(1,1)
+        self.groupbar.setLayout(line)
+        sh.addWidget(self.groupbar)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sh.addWidget(self.scroll)
         self.debounce=QTimer(self);self.debounce.setSingleShot(True);self.debounce.timeout.connect(self.draw)
         self.images=QTimer(self);self.images.timeout.connect(self.load_cover)
         self.make_queue()
         self.log=Status();self.log.setTextFormat(Qt.PlainText);self.log.setWordWrap(True);self.log.setStyleSheet(MUTED);body.addWidget(self.log);self.log.hide()
+        self.stop_queue=button('Cancelar operação',self.cancel_queue,style='danger')
+        self.stop_queue.hide()
+        body.addWidget(self.stop_queue,0,Qt.AlignRight)
         self.first_sync=True
-        self.change(0);QTimer.singleShot(100,self.sync)
+        self.change(0)
+        self.restore_queue()
+        if os.getenv('QUADRO_OFFLINE')!='1':QTimer.singleShot(100,self.sync)
 
     def make_queue(self):
         pane=QWidget();self.stack.addWidget(pane);v=col(pane)
         self.batch=QLineEdit();self.batch.setPlaceholderText('Nome da série')
         self.start=QSpinBox();self.start.setButtonSymbols(QAbstractSpinBox.NoButtons);self.start.setRange(0,9999);self.start.setValue(1);self.start.setPrefix('Nº ');self.start.setFixedHeight(40);self.start.setFixedWidth(92);self.start.setToolTip('Primeiro número da série')
-        v.addLayout(row(self.batch,self.start,button('Numerar',self.number),button('Retirar da fila',self.drop_rows)))
-        self.table=QTableWidget(0,3);t=self.table;t.setHorizontalHeaderLabels(['Arquivo original','Novo título','Formato'])
+        v.addLayout(row(self.batch,self.start,button('Numerar',self.number),button('↑',lambda:self.shift(-1)),button('↓',lambda:self.shift(1)),button('Retirar',self.drop_rows)))
+        self.table=QTableWidget(0,4);t=self.table;t.setHorizontalHeaderLabels(['Arquivo original','Novo título','Formato','Status'])
         t.setSelectionBehavior(QTableWidget.SelectRows);t.setAlternatingRowColors(True);t.verticalHeader().setVisible(False)
         t.verticalHeader().setDefaultSectionSize(48);t.setShowGrid(False);t.setWordWrap(False)
         for i in [0,1]:t.horizontalHeader().setSectionResizeMode(i,QHeaderView.Stretch)
-        t.setColumnWidth(2,120);v.addWidget(t)
+        t.setColumnWidth(2,114);t.setColumnWidth(3,95);v.addWidget(t)
         self.empty_queue=label('Fila vazia',MUTED)
         self.empty_queue.setParent(t.viewport());self.empty_queue.setAlignment(Qt.AlignCenter)
         self.empty_queue.setAttribute(Qt.WA_TransparentForMouseEvents)
         empty_layout=QVBoxLayout(t.viewport());empty_layout.addWidget(self.empty_queue)
-        self.light=QCheckBox('PDF leve');self.light.setCursor(Qt.PointingHandCursor)
+        self.profile=QComboBox()
+        self.profile.addItems(['Normal','Leve'])
+        self.light=self.profile
+        self.estimate=label('',MUTED)
+        self.estimate.setToolTip('Estimativa aproximada pelo número de páginas e duração dos vídeos')
+        self.estimate.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
+        v.addWidget(self.estimate)
         self.local=button(' Salvar no PC',lambda:self.run_queue(False),'folder')
         self.send=button(' Enviar ao iPad',lambda:self.run_queue(True),'pad','main')
         self.place=QComboBox();self.place.addItems([BOOKS,SHELF])
         self.place.setEnabled(False)
         self.place.setToolTip('Destino dos PDFs no iPad')
-        self.light.setToolTip('Limitar cada página a 1.024 pixels')
+        self.profile.setToolTip('PDF normal até 1.536 px · leve até 1.024 px')
         self.local.setToolTip(str(LOCAL))
         v.addLayout(row(self.light,None,self.place,self.local,self.send))
+        self.queue_setup(pane)
         self.place.currentIndexChanged.connect(self.counter)
         self.counter()
     def change(self,i):
+        self.active_group=None
         self.page=i
         self.imports.setVisible(i in [0,2])
         for j,b in enumerate(self.nav):b.setChecked(i==j)
@@ -378,11 +417,12 @@ class Window(QMainWindow):
             if self.kind.currentIndex()==2 and ext not in legendas.VIDEOS:continue
             item['raw_title']=item.get('title')
             item['title']=title_for(item)
-            if key not in (n+' '+item['title']).casefold():continue
             f=local.get(n) or local.get(re.sub(r'-\d+\.pdf$','.pdf',n))
             if not item.get('cover_key') and f and f.exists() and f.stat().st_size==item['bytes']:item['path']=f
             visible.append(item)
-        self.count.setText(f'{len(visible)} '+('item' if len(visible)==1 else 'itens'))
+        visible=self.arrange(visible,key)
+        amount=len(self.for_edit)
+        self.count.setText(f'{amount} '+('item' if amount==1 else 'itens'))
         gridwidget=QWidget();g=QGridLayout(gridwidget);g.setContentsMargins(0,3,12,4)
         g.setHorizontalSpacing(18);g.setVerticalSpacing(5 if compact else 18);g.setAlignment(Qt.AlignTop)
         avail=max(400,self.width()-300)
@@ -392,11 +432,11 @@ class Window(QMainWindow):
         mode=self.sort.currentIndex()
         visible.sort(key=natural if mode<2 else lambda it:it['bytes'],reverse=mode in [1,2])
         for j,item in enumerate(visible):
-            card=Compact(item,self.details) if compact else Cover(item,self.details)
+            card=Compact(item,self.select_card) if compact else Cover(item,self.select_card)
             if item.get('cover_key'):self.cover_cards[item['cover_key']]=card
             local_video=item['area']=='PC' and item['path'].suffix.lower() in legendas.VIDEOS
             if local_video:
-                k=(item['path'],item['bytes'],item['path'].stat().st_mtime_ns)
+                k=(item['path'],item.get('cover_bytes',item['bytes']),item['path'].stat().st_mtime_ns)
                 self.video_cards[k]=card
                 if k in self.cache:self.set_picture(card,self.cache[k])
                 elif not self.video_job or self.video_job.key!=k:self.waiting.append((card,k))
@@ -406,7 +446,7 @@ class Window(QMainWindow):
             card.setFixedHeight(int(((avail+18)//cols-18)*(.5625 if landscape else 1.35))+70)
             if item.get('cover'):card.pic.loadFromData(item['cover'])
             elif not local_video and item.get('path') and item['path'].is_file():
-                k=(item['path'],item['bytes'],item['path'].stat().st_mtime_ns)
+                k=(item['path'],item.get('cover_bytes',item['bytes']),item['path'].stat().st_mtime_ns)
                 if k in self.cache:card.pic=self.cache[k]
                 else:self.waiting.append((card,k))
             g.addWidget(card,j//cols,j%cols)
@@ -509,7 +549,7 @@ class Window(QMainWindow):
             unlock()
             if failed:failed(s)
             else:self.log.setText(s)
-        job.status.connect(self.log.setText,Qt.QueuedConnection)
+        job.status.connect(self.progress_text,Qt.QueuedConnection)
         job.result.connect(finish,Qt.QueuedConnection);job.error.connect(fail,Qt.QueuedConnection)
         job.finished.connect(lambda:self.jobs.remove(job),Qt.QueuedConnection);job.start()
     def sync(self):
@@ -530,7 +570,9 @@ class Window(QMainWindow):
             self.refresh.setToolTip('Atualizar a biblioteca do iPad')
             self.place.setEnabled(bool(a.get('direct')))
             if not a.get('direct'):self.place.setCurrentIndex(1)
-            elif not was_direct:self.place.setCurrentIndex(0)
+            elif not was_direct:
+                self.place.setCurrentIndex(1 if getattr(self,'saved_destination',None)==SHELF else 0)
+                self.saved_destination=None
             if self.first_sync and not self.pending and a.get('direct'):self.change(2)
             else:self.draw()
             self.first_sync=False
@@ -663,27 +705,8 @@ class Window(QMainWindow):
         count=0
         for f,subs in legendas.files(paths):
             if any(src==f for src,_ in self.pending):continue
-            i=len(self.pending);self.pending.append((f,subs));count+=1
-            t=self.table;t.insertRow(i)
-            src=QTableWidgetItem(f.name);src.setFlags(src.flags() & ~Qt.ItemIsEditable)
-            src.setToolTip(str(f)+'\n'+'\n'.join(s.name for s in subs))
-            t.setItem(i,0,src)
-            edit=QLineEdit(clean(f.stem));edit.setClearButtonEnabled(True);t.setCellWidget(i,1,edit)
-            fmt=QComboBox()
-            if f.suffix.lower() in legendas.VIDEOS:fmt.addItem('Vídeo')
-            else:
-                fmt.addItems(['HQ','Mangá'])
-                try:
-                    meta=None
-                    if f.suffix.lower()=='.pdf':
-                        with leitor.pdf.open(f) as doc:meta=leitor.layout.pdf_direction(doc)
-                    elif leitor.zipfile.is_zipfile(f):
-                        with leitor.zipfile.ZipFile(f) as z:meta=leitor.layout.archive_direction(z)
-                    else:
-                        with leitor.rarfile.RarFile(f) as z:meta=leitor.layout.archive_direction(z)
-                    if leitor.layout.direction(f,meta)=='manga':fmt.setCurrentIndex(1)
-                except Exception:pass
-            t.setCellWidget(i,2,fmt)
+            self.add_row(f,subs)
+            count+=1
         self.change(4);self.counter()
         self.log.setText('' if count else 'Nenhum arquivo novo. Para incluir uma legenda, selecione o vídeo junto com ela.')
     def counter(self):
@@ -693,12 +716,14 @@ class Window(QMainWindow):
         videos=any(f.suffix.lower() in legendas.VIDEOS for f,_ in self.pending)
         self.place.setVisible(books);self.light.setVisible(books)
         self.send.setText(' Enviar ao VLC' if videos and not books else ' Enviar ao iPad' if videos or not books else ' Enviar ao iBooks' if self.place.currentText()==BOOKS else ' Enviar para Leitura')
+        self.queue_changed()
         self.send.setEnabled(bool(self.pending));self.local.setEnabled(bool(self.pending))
     def number(self):
         if not self.batch.text().strip():
             self.batch.setFocus();return
-        for i in range(len(self.pending)):
-            self.table.cellWidget(i,1).setText(f'{self.batch.text().strip()} - {self.start.value()+i:02}')
+        selected=sorted(x.row() for x in self.table.selectionModel().selectedRows())
+        for offset,i in enumerate(selected or range(len(self.pending))):
+            self.table.cellWidget(i,1).setText(f'{self.batch.text().strip()} - {self.start.value()+offset:02}')
     def drop_rows(self):
         self.pop([x.row() for x in self.table.selectionModel().selectedRows()])
     def pop(self,rows):
@@ -709,7 +734,7 @@ class Window(QMainWindow):
         if not self.pending:self.select();return
         if usb and not self.info:
             QMessageBox.information(self,'Conectar','Conecte o iPad por USB, desbloqueie a tela e clique em Sincronizar.');return
-        light=self.light.isChecked();uid=self.info.get('uid')
+        uid=self.info.get('uid')
         destination=self.place.currentText()
         todo=[];seen=set()
         for i,(src,subs) in enumerate(self.pending):
@@ -722,25 +747,8 @@ class Window(QMainWindow):
             if dest.casefold() in seen or (usb and any((item['name'].casefold()==dest.casefold() or (area==BOOKS and title_for(item).casefold()==name.casefold())) and item['area']==area for item in self.items)) or (not usb and (LOCAL/dest).exists()):
                 QMessageBox.warning(self,'Título repetido','Já existe um arquivo com este nome. Renomeie antes de continuar.\n'+dest);return
             seen.add(dest.casefold());todo.append((src,subs,name,kind))
-        def process(report):
-            good=[];bad=[]
-            for i,(src,subs,name,kind) in enumerate(todo):
-                prefix=f'{i+1}/{len(todo)}   ·   {name}   ·   '
-                report(prefix+'Preparando…')
-                try:
-                    with tempfile.TemporaryDirectory() as folder:
-                        f=media.prepare(src,subs,name,kind,light,Path(folder) if usb else LOCAL,lambda j:report(prefix+f'Página {j}'))
-                        if usb:asyncio.run(ipad.upload(uid,f,lambda n:report(prefix+f'Enviando {n}%'),destination))
-                        good.append(i)
-                except Exception as e:bad.append(name+' — '+str(e))
-            return good,bad
-        def done(data):
-            good,bad=data;self.pop(good)
-            if bad:QMessageBox.warning(self,'Itens pendentes','\n'.join(bad))
-            if not self.pending:self.change((3 if todo[0][3]=='Vídeo' else (2 if destination==BOOKS else 1)) if usb else 0)
-            if usb:self.sync()
-            else:self.log.setText('')
-        self.task(process,done)
+        self.execute_queue(todo,usb,uid,destination,LOCAL)
+
     def closeEvent(self,e):
         if not self.busy and self.jobs and all(isinstance(j,CoverJob) for j in self.jobs):
             self.closing=True
@@ -749,7 +757,9 @@ class Window(QMainWindow):
             return
         if self.busy or self.jobs:
             e.ignore();self.log.setText('Aguarde a operação terminar antes de fechar.')
-        else:e.accept()
+        else:
+            self.save_queue()
+            e.accept()
 
 def application():
     a=QApplication(sys.argv);a.setStyle('Fusion');a.setStyleSheet(CSS)

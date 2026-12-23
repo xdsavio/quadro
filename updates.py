@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 PROJECT = "xdsavio/quadro"
 # ID permanente do projeto, inclusive depois de uma mudança de nome.
 API = "https://api.github.com/repositories/1508111401/releases"
