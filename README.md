@@ -4,15 +4,14 @@
 
 Organize HQs, mangás e vídeos no Windows e envie por USB para o iPad. Os quadrinhos vão para o iBooks e os vídeos, para o VLC. Você também pode ler os PDFs no próprio PC.
 
-**[Baixar o Quadro 0.9.0 para Windows x64](https://github.com/xdsavio/quadro/releases/download/v0.9.0/Quadro-0.9.0-Windows-x64.zip)** · [Como instalar](#como-instalar) · [Notas da versão](https://github.com/xdsavio/quadro/releases/tag/v0.9.0)
+**[Baixar o Quadro 0.9.1 para Windows x64](https://github.com/xdsavio/quadro/releases/download/v0.9.1/Quadro-0.9.1-Windows-x64.zip)** · [Como instalar](#como-instalar) · [Notas da versão](https://github.com/xdsavio/quadro/releases/tag/v0.9.1)
 
 ![Biblioteca de demonstração do Quadro com dez capas fictícias](docs/biblioteca.png)
 
-## Novidades da 0.9.0
+## Novidades da 0.9.1
 
-- O botão **Quadro Reader** no Windows consulta a versão do leitor e permite instalar ou atualizar pelo cabo USB.
-- No iPad, o Reader ganhou uma busca de vídeos públicos. Toque em um resultado para assistir no VLC sem copiar o link.
-- A biblioteca e os controles do Reader passaram a usar a fonte do iOS.
+- O Reader lembra se você usa HTTPS ou HTTP, mesmo depois de fechar o aplicativo ou atualizar pelo Windows.
+- Novas instalações começam com HTTPS. Quem usava a edição local com HTTP mantém essa configuração.
 
 ## Como instalar
 
@@ -88,7 +87,9 @@ O iBooks, o Reader do iPad e o leitor do Windows mantêm posições independente
 
 No iPad, abra **Quadro Reader → Vídeos**, digite o nome do vídeo e toque em **Buscar**. Toque no título para abrir o MP4 de 360p no VLC. O PC pode ficar desligado.
 
-O Reader começa com HTTPS. Se aparecer o erro `-1200`, toque em **Usar HTTP** somente em uma rede de confiança. A busca será repetida. Nesse modo a rede pode ver ou alterar os termos, os resultados e o vídeo. Evite dados pessoais. Toque em **Voltar ao HTTPS** ou volte à biblioteca para sair desse modo.
+O Reader salva o modo de conexão no iPad. Novas instalações usam HTTPS. Para mudar, toque em **Usar HTTP** ou **Usar HTTPS**. Se houver texto no campo, a busca será repetida no modo escolhido.
+
+Se aparecer o erro `-1200`, use HTTP somente em uma rede de confiança. Nesse modo, a rede pode ler ou alterar a busca e o vídeo. Evite dados pessoais. Volte para HTTPS pelo mesmo botão quando quiser.
 
 A busca de vídeos públicos do YouTube usa o [MinkVidious](https://inv.muellers-software.org/), um serviço independente que recebe o termo pesquisado, o endereço de rede e o pedido de reprodução. Use sem login. A disponibilidade depende do serviço e de cada vídeo. Links abertos no Safari continuam com o comportamento normal do navegador.
 

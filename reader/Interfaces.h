@@ -311,3 +311,11 @@ extern void UIGraphicsEndImageContext(void);
 @interface NSError:NSObject
 @property(readonly) NSInteger code;
 @end
+
+@interface NSUserDefaults:NSObject
++ (instancetype)standardUserDefaults;
+- (id)objectForKey:(NSString*)key;
+- (BOOL)boolForKey:(NSString*)key;
+- (void)setBool:(BOOL)value forKey:(NSString*)key;
+- (BOOL)synchronize;
+@end

@@ -18,11 +18,11 @@ from pymobiledevice3.tcp_forwarder import UsbmuxTcpForwarder
 import ipad
 import updates
 
-VERSION = '0.9.0'
-BUILD = 92
+VERSION = '0.9.1'
+BUILD = 93
 BUNDLE = 'app.quadro.reader'
 ARCHIVE = f'QuadroReader-{VERSION}-armv7-sem-assinatura.zip'
-DIGEST = '798ac7c0a31a236811596e79c1842b55e2c74d94f3e6757f2a178220fa7db147'
+DIGEST = '52f231fff3960a5c072cb9ecc2db0bb3e574e8efa9ee5148b64bb2beeef510cb'
 NAMES = ('Info.plist', 'QuadroReader', 'Icon-76.png', 'Icon-76@2x.png')
 
 
@@ -95,6 +95,17 @@ def prepare(raw):
     return output.getvalue(), '\n'.join(hashes)
 
 
+# A versão local 0.9.0 indicava o padrão HTTP no Info.plist. O marcador
+# acompanha a troca da pasta mesmo que o Reader não tenha sido aberto ainda.
+VIDEO_DEFAULT = r"""if [ -d "$final" ]; then
+    if [ -f "$final/VideoHTTP.default" ] ||
+       { grep -q '<key>QuadroVideoMode</key>' "$final/Info.plist" &&
+         grep -q '<string>LocalPreference</string>' "$final/Info.plist"; }; then
+        : > "$work/new/VideoHTTP.default"
+    fi
+fi
+"""
+
 # Somente arquivos do aplicativo. O catálogo e o progresso ficam em outra pasta.
 SCRIPT = r"""set -e
 PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin
@@ -115,7 +126,7 @@ work=.quadro-reader-$$
 mkdir -m 700 "$work" || exit 34
 clear_bundle() {
     [ -d "$1" ] && [ ! -L "$1" ] || return 0
-    rm -f "$1/QuadroReader" "$1/Info.plist" "$1/Icon-76.png" "$1/Icon-76@2x.png"
+    rm -f "$1/VideoHTTP.default" "$1/QuadroReader" "$1/Info.plist" "$1/Icon-76.png" "$1/Icon-76@2x.png"
     if [ -d "$1/_CodeSignature" ] && [ ! -L "$1/_CodeSignature" ]; then
         rm -f "$1/_CodeSignature/CodeResources"
         rmdir "$1/_CodeSignature"
@@ -149,6 +160,10 @@ mkdir "$work/new"
     tar -xf -
     echo '__HASHES__' | sha256sum -c - >/dev/null
     chmod 755 QuadroReader
+)
+""" + VIDEO_DEFAULT + r"""(
+    set -e
+    cd "$work/new"
     ldid -S QuadroReader || exit 35
     [ -s QuadroReader ] || exit 35
 )

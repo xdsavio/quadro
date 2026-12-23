@@ -5,7 +5,10 @@ import json
 from pathlib import Path
 import plistlib
 import re
+import shutil
+import subprocess
 import tarfile
+import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 import urllib.parse
@@ -95,3 +98,41 @@ class ReaderTests(unittest.TestCase):
         self.assertIn('_legacy=NO;',source)
         self.assertEqual(source.count('_legacy=!_legacy;'),1)
         self.assertIn('error.code==-1200',source)
+
+    def test_video_default_migration(self):
+        # Execute apenas a lógica de migração em diretórios descartáveis.
+        git = shutil.which('git')
+        shell = Path(git).parents[1]/'usr/bin/sh.exe' if git else None
+        if not shell or not shell.exists():
+            shell = shutil.which('sh')
+        if not shell:
+            self.skipTest('Requer sh ou Git para Windows')
+        self.assertIn(reader.VIDEO_DEFAULT, reader.SCRIPT)
+        for previous, expected in [('new', False), ('public', False), ('local', True),
+                                   ('unrelated', False), ('migrated', True)]:
+            with self.subTest(previous=previous), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                old = root/'old'
+                new = root/'stage/new'
+                new.mkdir(parents=True)
+                if previous != 'new':
+                    old.mkdir()
+                    info = dict(CFBundleIdentifier=reader.BUNDLE)
+                    if previous == 'local':
+                        info['QuadroVideoMode'] = 'LocalPreference'
+                    if previous == 'unrelated':
+                        info['Other'] = 'LocalPreference'
+                    if previous == 'migrated':
+                        (old/'VideoHTTP.default').touch()
+                    (old/'Info.plist').write_bytes(plistlib.dumps(info))
+                command = 'PATH=/usr/bin:/bin\nset -e\nfinal=old\nwork=stage\n' + reader.VIDEO_DEFAULT
+                subprocess.run([shell, '-c', command], cwd=root, check=True, timeout=10)
+                self.assertEqual((new/'VideoHTTP.default').exists(), expected)
+
+    def test_video_preference(self):
+        source = (Path(__file__).parent / 'reader' / 'Videos.inc').read_text('utf8')
+        self.assertIn('![prefs objectForKey:key]', source)
+        self.assertIn('QuadroReader.app/VideoHTTP.default', source)
+        self.assertIn('_legacy=[prefs objectForKey:key] && ![prefs boolForKey:key];', source)
+        self.assertIn('[prefs setBool:!_legacy forKey:@"QuadroVideoPreferHTTPS"]', source)
+        self.assertIn('HTTP ativo.', source)

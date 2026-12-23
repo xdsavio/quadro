@@ -26,17 +26,34 @@
     _networkNote.font=[UIFont systemFontOfSize:15];
     _legacyButton=button(_videos,CGRectMake(w-224,239,198,46),@"Usar HTTP",self,@selector(toggleLegacy));
     [_legacyButton setTitleColor:rust() forState:UIControlStateNormal];
-    _networkNote.hidden=YES;_legacyButton.hidden=YES;
+    NSUserDefaults *prefs=[NSUserDefaults standardUserDefaults];
+    NSString *key=@"QuadroVideoPreferHTTPS";
+    // A edição local anterior usava HTTP mesmo sem uma escolha gravada.
+    if(![prefs objectForKey:key] &&
+       [[NSFileManager defaultManager] fileExistsAtPath:@"/Applications/QuadroReader.app/VideoHTTP.default"]){
+        [prefs setBool:NO forKey:key];
+        [prefs synchronize];
+    }
+    _legacy=[prefs objectForKey:key] && ![prefs boolForKey:key];
+    [self updateVideoMode];
 }
-- (void)offerLegacy{
-    _legacyButton.hidden=NO;_networkNote.hidden=NO;
-    _networkNote.text=@"Com HTTP, a rede pode ver e alterar buscas e vídeos. Use só em rede de confiança e evite dados pessoais.";
+- (void)updateVideoMode{
+    [_legacyButton setTitle:_legacy?@"Usar HTTPS":@"Usar HTTP" forState:UIControlStateNormal];
+    _networkNote.text=_legacy?@"HTTP ativo. A rede pode ver e alterar buscas e vídeos. Esta escolha fica salva no iPad.":@"HTTPS ativo. Se usar HTTP, a rede poderá ver e alterar buscas e vídeos. A escolha fica salva.";
 }
 - (void)toggleLegacy{
     _legacy=!_legacy;
-    [_legacyButton setTitle:_legacy?@"Voltar ao HTTPS":@"Usar HTTP" forState:UIControlStateNormal];
-    _networkNote.text=_legacy?@"HTTP ativo até sair de Vídeos. A rede pode ver e alterar buscas e vídeos. Evite dados pessoais.":@"Com HTTP, a rede pode ver e alterar buscas e vídeos. Use só em rede de confiança.";
-    [self searchVideos];
+    NSUserDefaults *prefs=[NSUserDefaults standardUserDefaults];
+    [prefs setBool:!_legacy forKey:@"QuadroVideoPreferHTTPS"];
+    [prefs synchronize];
+    [self updateVideoMode];
+    if([[_query.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length]){
+        [self searchVideos];
+    }else{
+        [self stopSearch];
+        [_results removeFromSuperview];_results=nil;_codes=nil;
+        _videoStatus.text=@"";
+    }
 }
 - (void)stopSearch{
     NSURLConnection *old=_request;_request=nil;
@@ -83,8 +100,11 @@
 - (void)connection:(NSURLConnection*)c didFailWithError:(NSError*)error{
     if(c!=_request)return;
     [self stopSearch];
+    if(!_legacy && error.code==-1200){
+        _videoStatus.text=@"Falha no HTTPS (-1200). Use HTTP só em uma rede de confiança.";
+        return;
+    }
     _videoStatus.text=[NSString stringWithFormat:@"Falha de conexão com o MinkVidious (%ld).",(long)error.code];
-    if(!_legacy && error.code==-1200)[self offerLegacy];
 }
 - (void)connectionDidFinishLoading:(NSURLConnection*)c{
     if(c!=_request)return;
@@ -95,7 +115,7 @@
     NSRegularExpression *regex=[NSRegularExpression regularExpressionWithPattern:pattern options:0 error:nil];
     NSArray *matches=[regex matchesInString:html options:0 range:NSMakeRange(0,html.length)];
     CGFloat w=_videos.bounds.size.width;
-    CGFloat top=_networkNote.hidden?237:302;
+    CGFloat top=302;
     _results=[[UIScrollView alloc] initWithFrame:CGRectMake(0,top,w,_videos.bounds.size.height-top)];
     [_videos addSubview:_results];_codes=[NSMutableArray array];
     for(NSUInteger i=0;i<matches.count && _codes.count<40;i++){
