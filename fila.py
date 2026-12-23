@@ -55,7 +55,7 @@ def estimate(path, profile):
             count = len(doc)
     else:
         with (zipfile.ZipFile if zipfile.is_zipfile(path) else media.leitor.rarfile.RarFile)(path) as archive:
-            count = sum(n.lower().endswith(('.jpg','.jpeg','.png','.webp','.bmp','.gif')) for n in archive.namelist())
+            count = sum('__MACOSX' not in n and not Path(n).name.startswith('._') and n.lower().endswith(('.jpg','.jpeg','.png','.webp','.bmp','.gif')) for n in archive.namelist())
     return count, count * {'Leve':205000, 'Adaptativo':325000, 'Normal':450000}[profile]
 
 
@@ -74,7 +74,7 @@ def duration(n):
     return f'{n//60} min {n%60:02} s' if n>=60 else f'{n} s'
 
 
-def process(todo, profile, output, destination, uid, stop, report):
+def process(todo, profile, output, destination, uid, stop, report, margin=6):
     good, bad, fingerprints = [], [], set()
     started = time.monotonic()
     def check():
@@ -103,7 +103,7 @@ def process(todo, profile, output, destination, uid, stop, report):
                 update('Convertendo',min(99,100*index/max(count,1))*(.7 if uid else .99))
             with tempfile.TemporaryDirectory() as tmp:
                 path = media.prepare(src,subs,name,kind,profile,Path(tmp) if uid else output,
-                                      converted,cancel=stop.is_set)
+                                      converted,cancel=stop.is_set,margin=margin)
                 if uid:
                     check()
                     update('Enviando',70)

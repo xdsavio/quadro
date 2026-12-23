@@ -6,7 +6,7 @@ from pymobiledevice3.usbmux import list_devices
 from pymobiledevice3.lockdown import create_using_usbmux
 from pymobiledevice3.services.afc import AfcService
 from pymobiledevice3.services.house_arrest import HouseArrestService
-import ibooks
+import ibooks, progresso
 VLC='VLC'
 SHELF='Leitura'
 BOOKS='iBooks'
@@ -79,6 +79,11 @@ async def scan():
         except Exception:
             missing.append(BOOKS)
             info['direct']=False
+        try:
+            async with AfcService(d) as a:
+                await asyncio.wait_for(progresso.read(a,items,info['direct']),5)
+        except Exception:
+            pass
         return info,items,missing
 
 async def remove(uid,item):

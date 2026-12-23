@@ -70,6 +70,11 @@ def prime(uid, items, complete=True):
         item['cover_key'] = key(item)
         path = root / (item['cover_key'] + '.jpg')
         active.add(path.name)
+        if item.get('progress') and not item['progress'].get('total'):
+            try:
+                total=int(path.with_suffix('.count').read_text('ascii'))
+                if item['progress']['page']<=total<=100000:item['progress']['total']=total
+            except (OSError,ValueError):pass
         data = cached(path)
         if data:
             item['cover'] = data
@@ -78,6 +83,7 @@ def prime(uid, items, complete=True):
             if f.name not in active and len(f.stem) == 64 and all(c in '0123456789abcdef' for c in f.stem):
                 try:
                     f.unlink()
+                    f.with_suffix('.count').unlink(missing_ok=True)
                 except OSError:
                     pass
 
@@ -136,8 +142,9 @@ class RemoteFile(io.RawIOBase):
             return 0
 
 
-def thumbnail(source):
+def thumbnail(source, item=None):
     with LOCK, pdf.PdfDocument(source) as doc, closing(doc[0]) as page:
+        if item is not None:item['total']=len(doc)
         w, h = page.get_size()
         with closing(page.render(scale=min(359/w, 509/h))) as bitmap:
             output = io.BytesIO()
@@ -145,9 +152,13 @@ def thumbnail(source):
             return output.getvalue()
 
 
+def needed(i):
+    return i.get('cover_key') and (not i.get('cover') or (i.get('progress') and not i['progress'].get('total')))
+
+
 def load(uid, items, emit, stop=lambda:False):
     """Roda fora da janela. Cada PDF tem seu próprio arquivo e identificador."""
-    todo = [i for i in items if i.get('cover_key') and not i.get('cover')]
+    todo = [i for i in items if needed(i)]
     if not todo or stop():
         return
     root = folder(uid)
@@ -185,6 +196,8 @@ def load(uid, items, emit, stop=lambda:False):
                         continue
                     if data and not stop():
                         store(root / (item['cover_key'] + '.jpg'), data)
+                        if item.get('total'):
+                            store(root / (item['cover_key']+'.count'),str(item['total']).encode('ascii'))
                         emit(item['cover_key'], data)
             finally:
                 run(stack.aclose())
@@ -201,7 +214,7 @@ def _preview(run, a, path, item, video, stop):
             await a.fseek(handle, offset)
             return await a.fread(handle, length)
         with RemoteFile(item['bytes'], lambda x,y: run(read(x,y)), stop) as source:
-            data = video_art.thumbnail(source, stop) if video else thumbnail(source)
+            data = video_art.thumbnail(source, stop) if video else thumbnail(source,item)
             if source.error:
                 raise source.error
             return data

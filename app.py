@@ -5,7 +5,7 @@ from PySide6.QtCore import *
 from PySide6.QtGui import *
 from PySide6.QtSvg import QSvgRenderer
 import media, legendas, ipad, wifi, leitor
-import updates, update_panel, covers, catalogo
+import updates, update_panel, covers, catalogo, previa, progresso
 from colecoes import Collections
 from fila_ui import Queue
 from media import clean,size,LOCAL
@@ -138,6 +138,8 @@ class Compact(QAbstractButton):
         self.textlabel.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
         h.addWidget(self.textlabel,1)
         suffix=str(len(item['members']))+' itens' if 'members' in item else Path(item['name']).suffix[1:].upper()
+        if item.get('progress') and not item.get('members'):
+            h.addWidget(label(progresso.describe(item['progress']),'color:#7addbc;font-size:12px'))
         for val,wd in [(suffix,60),(size(item['bytes']),85)]:
             l=label(val,MUTED)
             l.setFixedWidth(wd)
@@ -212,7 +214,13 @@ class Cover(QAbstractButton):
         if 'members' in self.item:
             tag=str(len(self.item['members']))+(' vídeos' if video else ' edições')
             p.setPen(QColor('#ff9986'))
-        p.drawText(3,h+42,tag+'   ·   '+size(self.item['bytes']))
+        mark=self.item.get('progress') if not self.item.get('members') else None
+        if mark:
+            p.setPen(QColor('#7addbc'))
+            p.drawText(3,h+42,progresso.describe(mark))
+            if progresso.valid(mark):
+                p.fillRect(4,int(rect.bottom())-5,int((w-4)*mark['page']/mark['total']),4,QColor('#7addbc'))
+        else:p.drawText(3,h+42,tag+'   ·   '+size(self.item['bytes']))
         p.end()
 
 class CoverJob(QThread):
@@ -220,7 +228,7 @@ class CoverJob(QThread):
     def __init__(self,uid,items):
         super().__init__()
         self.uid=uid
-        self.items=[dict(i) for i in items if i.get('cover_key') and not i.get('cover')]
+        self.items=[dict(i) for i in items if covers.needed(i)]
     def run(self):
         try:
             covers.load(self.uid,self.items,self.ready.emit,self.isInterruptionRequested)
@@ -363,7 +371,9 @@ class Window(Queue, Collections, QMainWindow):
         self.empty_queue.setAttribute(Qt.WA_TransparentForMouseEvents)
         empty_layout=QVBoxLayout(t.viewport());empty_layout.addWidget(self.empty_queue)
         self.profile=QComboBox()
-        self.profile.addItems(['Normal','Leve'])
+        self.profile.addItems(['Normal','Leve','Adaptativo'])
+        self.margin=6
+        self.preview_button=button('Prévia',lambda:previa.show(self))
         self.light=self.profile
         self.estimate=label('',MUTED)
         self.estimate.setToolTip('Estimativa aproximada pelo número de páginas e duração dos vídeos')
@@ -374,9 +384,9 @@ class Window(Queue, Collections, QMainWindow):
         self.place=QComboBox();self.place.addItems([BOOKS,SHELF])
         self.place.setEnabled(False)
         self.place.setToolTip('Destino dos PDFs no iPad')
-        self.profile.setToolTip('PDF normal até 1.536 px · leve até 1.024 px')
+        self.profile.setToolTip('Normal até 1.536 px · Leve até 1.024 px · Adaptativo de acordo com a página')
         self.local.setToolTip(str(LOCAL))
-        v.addLayout(row(self.light,None,self.place,self.local,self.send))
+        v.addLayout(row(self.light,self.preview_button,None,self.place,self.local,self.send))
         self.queue_setup(pane)
         self.place.currentIndexChanged.connect(self.counter)
         self.counter()
@@ -474,7 +484,15 @@ class Window(Queue, Collections, QMainWindow):
     @Slot(str,bytes)
     def receive_cover(self,key,data):
         if self.sender() is not self.loader or key not in self.cover_index:return
-        self.cover_index[key]['cover']=data
+        record=self.cover_index[key]
+        record['cover']=data
+        if record.get('progress') and not record['progress'].get('total'):
+            try:
+                total=int((covers.folder(self.info['uid'])/(key+'.count')).read_text('ascii'))
+                if record['progress']['page']<=total<=100000:
+                    record['progress']['total']=total
+                    self.debounce.start(140)
+            except (OSError,ValueError):pass
         card=self.cover_cards.get(key)
         if card is None:return
         pm=QPixmap()
@@ -597,6 +615,11 @@ class Window(Queue, Collections, QMainWindow):
         d=QDialog(self);d.setWindowTitle(item['area']);d.setMinimumWidth(400);d.setMaximumWidth(540)
         v=col(d,24,15);v.addWidget(label(item['title'],'font-size:20px;font-weight:700',True))
         v.addWidget(label(item['name']+'   ·   '+size(item['bytes']),MUTED,True))
+        for mark in (item.get('progress'),item.get('reader')):
+            if mark and (mark is not item.get('reader') or mark!=item.get('progress')):
+                v.addWidget(label(mark['source']+'    ·    '+progresso.describe(mark),'color:#7addbc'))
+        if item.get('reader') and item['reader']==item.get('progress'):
+            v.addWidget(label('Reader    ·    '+progresso.describe(item['reader']),'color:#7addbc'))
         def action(fn):
             d.accept();fn()
         if item['area'] in (VLC,SHELF) or (item['area']==BOOKS and self.info.get('direct')):
@@ -714,6 +737,7 @@ class Window(Queue, Collections, QMainWindow):
         self.nav[4].setText('  Fila de envio'+('   ·   '+str(len(self.pending)) if self.pending else ''))
         books=any(f.suffix.lower() not in legendas.VIDEOS for f,_ in self.pending)
         videos=any(f.suffix.lower() in legendas.VIDEOS for f,_ in self.pending)
+        self.preview_button.setVisible(books)
         self.place.setVisible(books);self.light.setVisible(books)
         self.send.setText(' Enviar ao VLC' if videos and not books else ' Enviar ao iPad' if videos or not books else ' Enviar ao iBooks' if self.place.currentText()==BOOKS else ' Enviar para Leitura')
         self.queue_changed()

@@ -1,18 +1,18 @@
 import sys, io, re, zipfile, math
 from pathlib import Path
 
-import legendas
+import legendas, adaptativo
 import paginas_ipad as layout
 import pymupdf as pdf, rarfile, imageio_ffmpeg
 from PIL import Image,ImageOps,ImageChops
 rarfile.SEVENZIP_TOOL=r'C:\Program Files\7-Zip\7z.exe'
-def pages(f,limit=1536):
+def pages(f,limit=1536,index=None):
     if f.suffix.lower()=='.pdf':
         with pdf.open(str(f)) as d:
             if d.needs_pass:
                 raise ValueError('O PDF está protegido por senha.')
             meta=layout.pdf_direction(d)
-            for p in d:
+            for p in (d if index is None else [d[index]]):
                 w,h=p.rect.width,p.rect.height
                 wide=layout.is_spread(w,h)
                 # Reservar a resolução de uma página para cada metade.
@@ -31,8 +31,11 @@ def pages(f,limit=1536):
     else:
         with (zipfile.ZipFile if zipfile.is_zipfile(f) else rarfile.RarFile)(f) as z:
             meta=layout.archive_direction(z)
+            page_number=-1
             for n in sorted(z.namelist(),key=lambda s:[int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)',s)]):
                 if n.lower().endswith(('.jpg','.jpeg','.png','.webp','.bmp','.gif')) and '__MACOSX' not in n and not Path(n).name.startswith('._'):
+                    page_number+=1
+                    if index is not None and index!=page_number:continue
                     if z.getinfo(n).file_size>100000000: raise ValueError('Página muito grande')
                     with Image.open(io.BytesIO(z.read(n))) as im:
                         im=ImageOps.exif_transpose(im)
@@ -41,13 +44,13 @@ def pages(f,limit=1536):
                         bg=Image.new('RGB',im.size,'white')
                         bg.paste(rgba,mask=rgba.getchannel('A'))
                         yield bg,meta,None
-def page_jpeg(im):
+def page_jpeg(im,quality=90):
     # Uma página sem cor pode ser lida como JPEG de um só canal.
     r,g,b=im.split()
     if ImageChops.difference(r,g).getbbox() is None and ImageChops.difference(g,b).getbbox() is None:
         im=r
     data=io.BytesIO()
-    im.save(data,'JPEG',quality=90,subsampling=0,optimize=True)
+    im.save(data,'JPEG',quality=quality,subsampling=0,optimize=True)
     return data.getvalue()
 
 def is_prepared(f,light=False):
@@ -59,10 +62,10 @@ def is_prepared(f,light=False):
             return False
         return not light or 'Leve' in meta['subject']
 
-def convert(f, explicit=None, light=False, order=None, batch=None, output_dir=None, custom_title=None, progress=None):
+def convert(f, explicit=None, light=False, order=None, batch=None, output_dir=None, custom_title=None, progress=None, adaptive=False, margin=6, sample=None):
     f=Path(f)
     video=f.suffix.lower() in legendas.VIDEOS
-    if not video and is_prepared(f,light):
+    if sample is None and not adaptive and not video and is_prepared(f,light):
         return f
     folder=f.parent if f.parent.name=='Para o iPad' else f.parent/'Para o iPad'
     folder=output_dir or folder
@@ -77,11 +80,11 @@ def convert(f, explicit=None, light=False, order=None, batch=None, output_dir=No
     if video:
         legendas.encode(imageio_ffmpeg.get_ffmpeg_exe(),f,dest,explicit)
     else:
-        limit=1024 if light else 1536
+        limit=1792 if adaptive else 1024 if light else 1536
         mode=None
         spreads=0
         with pdf.open() as d:
-            for j,(im,meta,source) in enumerate(pages(f,limit),1):
+            for j,(im,meta,source) in enumerate(pages(f,limit,sample),1):
                 if progress:progress(j)
                 print('Página',j,end='\r',flush=True)
                 if j==1:
@@ -104,11 +107,15 @@ def convert(f, explicit=None, light=False, order=None, batch=None, output_dir=No
                         p.show_pdf_page(p.rect,source.parent,source.number,clip=clip,keep_proportion=True)
                     else:
                         view=im if len(sections)==1 else im.crop((int(left*im.width),0,math.ceil(right*im.width),im.height))
-                        view.thumbnail((limit,limit),Image.Resampling.LANCZOS)
-                        p.insert_image(p.rect,stream=page_jpeg(view),keep_proportion=True)
+                        quality=90
+                        if adaptive:
+                            view,quality=adaptativo.optimize(view,margin)
+                        else:
+                            view.thumbnail((limit,limit),Image.Resampling.LANCZOS)
+                        p.insert_image(p.rect,stream=page_jpeg(view,quality),keep_proportion=True)
             if not len(d): raise ValueError('Nenhuma página encontrada')
             d.set_metadata({'title':title,'creator':layout.CREATOR,
-                            'subject':'Retrato'+(' Leve' if light else ''),
+                            'subject':'Retrato'+(' Adaptativo' if adaptive else ' Leve' if light else ''),
                             'keywords':'ipad-rtl' if mode=='manga' else 'ipad-ltr'})
             d.save(str(dest),garbage=3,deflate=True)
             print(f'Páginas em retrato: {len(d)} | Páginas duplas separadas: {spreads}')

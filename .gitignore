@@ -14,7 +14,11 @@
 !/seta.svg
 !/test_ui.py
 !/test_biblioteca.py
+!/adaptativo.py
+!/previa.py
+!/progresso.py
 !/catalogo.py
+!/test_perfis.py
 !/colecoes.py
 !/fila.py
 !/fila_ui.py

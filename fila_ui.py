@@ -44,7 +44,7 @@ class Queue:
         if self.rebuilding or not self.persist_enabled:return
         try:
             fila.persist(self.statefile,dict(items=[r for i,r in enumerate(self.rows()) if i not in getattr(self,'finished_rows',())],profile=self.profile.currentText(),
-                                              destination=self.place.currentText()))
+                                              destination=self.place.currentText(),margin=self.margin))
         except OSError:
             self.log.setText('Não foi possível gravar a fila no PC.')
 
@@ -54,6 +54,7 @@ class Queue:
         items=state.get('items')
         if not isinstance(items,list) or not items:return
         self.saved_destination=state.get('destination')
+        if state.get('margin') in (0,3,6,9):self.margin=state['margin']
         self.rebuilding=True
         try:
             self.profile.setCurrentText(str(state.get('profile','Normal')))
@@ -178,6 +179,7 @@ class Queue:
 
     def execute_queue(self,todo,usb,uid,destination,output):
         profile=self.profile.currentText()
+        margin=self.margin
         self.stopping.clear()
         self.stop_queue.setEnabled(True)
         self.stop_queue.show()
@@ -188,7 +190,7 @@ class Queue:
             bar.setValue(0)
             bar.setFormat('Na fila')
         def process(report):
-            return fila.process(todo,profile,output,destination,uid if usb else None,self.stopping,report)
+            return fila.process(todo,profile,output,destination,uid if usb else None,self.stopping,report,margin)
         def done(data):
             self.stop_queue.hide()
             good,bad,cancelled=data

@@ -40,7 +40,8 @@ def preview(path):
         return video_art.local(path) or b''
     return b''
 
-def prepare(src,subs,title,kind,light,folder,progress,cancel=lambda:False):
+def prepare(src,subs,title,kind,light,folder,progress,cancel=lambda:False,margin=6):
+    adaptive=light=='Adaptativo'
     light=light is True or light=='Leve'
     video = kind=='Vídeo'
     target = folder / (valid(title)+('.mp4' if video else '.pdf'))
@@ -54,14 +55,14 @@ def prepare(src,subs,title,kind,light,folder,progress,cancel=lambda:False):
             else:
                 legendas.encode(leitor.imageio_ffmpeg.get_ffmpeg_exe(),src,tmp/target.name,subs,title=title,cancel=cancel,progress=progress)
             result=tmp/target.name
-        elif leitor.is_prepared(src,light):
+        elif not adaptive and leitor.is_prepared(src,light):
             result=tmp/target.name
             shutil.copyfile(src,result)
             with leitor.pdf.open(result) as d:
                 d.set_metadata(dict(d.metadata,title=title))
                 d.saveIncr()
         else:
-            result=leitor.convert(src,light=light,order='manga' if kind=='Mangá' else 'hq',output_dir=tmp,custom_title=title,progress=progress)
+            result=leitor.convert(src,light=light,order='manga' if kind=='Mangá' else 'hq',output_dir=tmp,custom_title=title,progress=progress,adaptive=adaptive,margin=margin)
         if cancel():raise InterruptedError
         if target.exists():raise FileExistsError(target.name)
         result.rename(target)
