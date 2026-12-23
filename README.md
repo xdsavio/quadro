@@ -4,20 +4,19 @@
 
 Organize HQs, mangás e vídeos no Windows e envie por USB para o iPad. Os quadrinhos vão para o iBooks e os vídeos, para o VLC. Você também pode ler os PDFs no próprio PC.
 
-**[Baixar o Quadro 0.8.0 para Windows x64](https://github.com/xdsavio/quadro/releases/download/v0.8.0/Quadro-0.8.0-Windows-x64.zip)** · [Como instalar](#como-instalar) · [Notas da versão](https://github.com/xdsavio/quadro/releases/tag/v0.8.0)
+**[Baixar o Quadro 0.9.0 para Windows x64](https://github.com/xdsavio/quadro/releases/download/v0.9.0/Quadro-0.9.0-Windows-x64.zip)** · [Como instalar](#como-instalar) · [Notas da versão](https://github.com/xdsavio/quadro/releases/tag/v0.9.0)
 
 ![Biblioteca de demonstração do Quadro com dez capas fictícias](docs/biblioteca.png)
 
-## Novidades da 0.8.0
+## Novidades da 0.9.0
 
-- **Coleções.** Agrupe edições, encontre números que faltam e revise vários títulos de uma vez.
-- **Conversão.** Veja como a página vai ficar no iPad antes de enviar. O perfil adaptativo ajusta a resolução página por página.
-- **Fila de envio.** Reordene os arquivos, confira as estimativas de tamanho e tempo e recupere os itens pendentes quando reabrir o Quadro.
-- **Leitura.** Abra PDFs em tela cheia no Windows e retome de onde parou. Ao conectar o iPad, consulte as posições salvas pelo iBooks e pelo Reader separadamente.
+- O botão **Quadro Reader** no Windows consulta a versão do leitor e permite instalar ou atualizar pelo cabo USB.
+- No iPad, o Reader ganhou uma busca de vídeos públicos. Toque em um resultado para assistir no VLC sem copiar o link.
+- A biblioteca e os controles do Reader passaram a usar a fonte do iOS.
 
 ## Como instalar
 
-Se você já usa o Quadro 0.4.0, termine os envios, clique no número da versão e escolha **Atualizar agora**. Para uma instalação nova, use o ZIP do Windows.
+Se você já usa o Quadro com o atualizador integrado, termine os envios, clique no número da versão e escolha **Atualizar agora**. Para uma instalação nova, use o ZIP do Windows.
 
 1. Extraia o ZIP do Windows em uma pasta em que você possa gravar. Mantenha `Quadro.exe` e `_internal` juntos.
 2. Abra **Quadro.exe**. Na primeira vez, o Quadro baixa cerca de 315 MB de componentes. Reserve 2 GB livres para a instalação. Depois, as bibliotecas ocupam cerca de 782 MB em `%LOCALAPPDATA%\Quadro\Bibliotecas`.
@@ -81,9 +80,17 @@ O lápis permite revisar os títulos em lote. Abra uma coleção ou use a busca 
 
 **No iPad**, o [Quadro Reader experimental](reader/) abre os PDFs locais do iBooks e da pasta Leitura. Toque em **Continuar lendo** para retomar um volume. Deslize para a esquerda em HQs e para a direita em mangás. Toque no centro para mostrar os controles. Em páginas compatíveis, o zoom usa a imagem original do PDF.
 
-O Reader para iPad foi testado em um iPad 2 com iOS 8.4.1 e jailbreak. O [ZIP experimental para ARMv7](https://github.com/xdsavio/quadro/releases/download/v0.8.0/QuadroReader-0.8.0-armv7-sem-assinatura.zip) contém um pacote `.app` sem assinatura. A instalação exige assinatura e permissões próprias no aparelho. O Quadro para Windows não instala esse pacote. Você pode continuar usando o iBooks sem o Reader.
+Para instalar ou atualizar o Reader pelo Windows, use o botão **Quadro Reader** acima de **Sincronizar**. O instalador aceita o iPad 2 Wi-Fi (iPad2,1) com iOS 8.4.1 e jailbreak já configurado. O iBooks continua disponível sem o Reader. Confira os [requisitos e o passo a passo](reader/).
 
 O iBooks, o Reader do iPad e o leitor do Windows mantêm posições independentes. **Sincronizar** consulta os marcadores disponíveis no iPad sem sobrescrevê-los. A porcentagem aparece quando o Quadro consegue contar as páginas.
+
+### Assistir no VLC pelo Reader
+
+No iPad, abra **Quadro Reader → Vídeos**, digite o nome do vídeo e toque em **Buscar**. Toque no título para abrir o MP4 de 360p no VLC. O PC pode ficar desligado.
+
+O Reader começa com HTTPS. Se aparecer o erro `-1200`, toque em **Usar HTTP** somente em uma rede de confiança. A busca será repetida. Nesse modo a rede pode ver ou alterar os termos, os resultados e o vídeo. Evite dados pessoais. Toque em **Voltar ao HTTPS** ou volte à biblioteca para sair desse modo.
+
+A busca de vídeos públicos do YouTube usa o [MinkVidious](https://inv.muellers-software.org/), um serviço independente que recebe o termo pesquisado, o endereço de rede e o pedido de reprodução. Use sem login. A disponibilidade depende do serviço e de cada vídeo. Links abertos no Safari continuam com o comportamento normal do navegador.
 
 ### Capas
 

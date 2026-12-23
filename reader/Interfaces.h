@@ -166,6 +166,54 @@ __attribute__((objc_root_class))
 - (void)makeKeyAndVisible;
 @end
 @interface UIApplication:NSObject @end
+@interface UIApplication (Video)
++ (instancetype)sharedApplication;
+- (BOOL)openURL:(NSURL*)url;
+@end
+@interface UITextField:UIView
+@property(copy) NSString *text, *placeholder;
+@property NSInteger borderStyle,returnKeyType;
+@property(assign) id delegate;
+- (BOOL)resignFirstResponder;
+@end
+@interface NSCharacterSet:NSObject
++ (instancetype)alphanumericCharacterSet;
++ (instancetype)whitespaceAndNewlineCharacterSet;
+@end
+@interface NSString (Video)
+- (instancetype)initWithData:(NSData*)d encoding:(NSUInteger)e;
+- (NSString*)stringByAddingPercentEncodingWithAllowedCharacters:(NSCharacterSet*)s;
+- (NSString*)stringByTrimmingCharactersInSet:(NSCharacterSet*)s;
+- (NSString*)stringByReplacingOccurrencesOfString:(NSString*)a withString:(NSString*)b;
+- (NSString*)substringWithRange:(NSRange)r;
+@end
+@interface NSURL (Video)
++ (instancetype)URLWithString:(NSString*)s;
+@end
+@interface NSMutableData:NSData
++ (instancetype)data;
+- (void)appendData:(NSData*)data;
+@end
+@interface NSURLRequest:NSObject @end
+@interface NSMutableURLRequest:NSURLRequest
++ (instancetype)requestWithURL:(NSURL*)url cachePolicy:(NSUInteger)p timeoutInterval:(double)t;
+@property BOOL HTTPShouldHandleCookies;
+@end
+@interface NSURLResponse:NSObject @end
+@interface NSHTTPURLResponse:NSURLResponse
+@property(readonly) NSInteger statusCode;
+@end
+@interface NSURLConnection:NSObject
+- (instancetype)initWithRequest:(NSURLRequest*)request delegate:(id)delegate;
+- (void)cancel;
+@end
+@interface NSTextCheckingResult:NSObject
+- (NSRange)rangeAtIndex:(NSUInteger)n;
+@end
+@interface NSRegularExpression:NSObject
++ (instancetype)regularExpressionWithPattern:(NSString*)p options:(NSUInteger)o error:(NSError**)e;
+- (NSArray*)matchesInString:(NSString*)s options:(NSUInteger)o range:(NSRange)r;
+@end
 @interface UILabel:UIView
 @property(retain) UIColor *textColor;
 @property(copy) NSString *text;
@@ -259,3 +307,7 @@ extern void UIGraphicsBeginImageContextWithOptions(CGSize,BOOL,CGFloat);
 extern CGContextRef UIGraphicsGetCurrentContext(void);
 extern UIImage *UIGraphicsGetImageFromCurrentImageContext(void);
 extern void UIGraphicsEndImageContext(void);
+
+@interface NSError:NSObject
+@property(readonly) NSInteger code;
+@end

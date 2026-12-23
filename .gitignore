@@ -56,3 +56,6 @@
 !/ios8/br.estante.titulos.plist
 !/.gitattributes
 !/test_preparar.py
+!/reader/Videos.inc
+!/reader_install.py
+!/test_reader_install.py

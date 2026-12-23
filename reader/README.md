@@ -1,8 +1,31 @@
-# Quadro Reader 0.8.0 para iPad
+# Quadro Reader 0.9.0 para iPad
 
 Leitor de PDFs em tela cheia para iPad 2 com iOS 8.4.1 e jailbreak. Funciona offline, em retrato, e mantém o progresso separado do iBooks.
 
-O [pacote ARMv7 da versão 0.8.0](https://github.com/xdsavio/quadro/releases/download/v0.8.0/QuadroReader-0.8.0-armv7-sem-assinatura.zip) é uma compilação experimental sem assinatura. O ZIP contém a pasta .app para desenvolvedores. Para usá-la no aparelho, é necessário assinar o aplicativo e ter acesso às pastas de leitura. A instalação do Quadro no Windows não instala o Reader no iPad.
+## Instalação pelo Windows
+
+Para instalar ou atualizar o Reader pelo Windows, use o botão **Quadro Reader** acima de **Sincronizar**. O instalador aceita o iPad 2 Wi-Fi (iPad2,1) com iOS 8.4.1 e jailbreak já configurado. O iBooks continua disponível sem o Reader.
+
+No PC, instale os componentes USB da Apple e o Cliente OpenSSH do Windows. No iPad, o OpenSSH precisa estar ativo e os comandos `ldid`, `uicache`, `tar`, `sha256sum`, `grep`, `su` e os utilitários básicos do sistema precisam estar disponíveis.
+
+1. Feche o Reader pelo seletor de aplicativos do iPad. Conecte o cabo, desbloqueie o iPad e clique em **Sincronizar** no Quadro.
+2. Clique em **Quadro Reader** e escolha **Instalar** ou **Atualizar**. Se já tiver a versão correspondente, o Quadro avisa e encerra a consulta.
+3. Na primeira conexão, confira a identificação do aparelho no OpenSSH antes de aceitar. Se a identificação mudar, interrompa e verifique o motivo. Digite a senha de root apenas no prompt do OpenSSH. Os caracteres ficam invisíveis.
+4. Mantenha o cabo conectado até o Quadro confirmar a versão. Abra o Reader pelo ícone no iPad.
+
+O Windows baixa o [pacote ARMv7 sem assinatura](https://github.com/xdsavio/quadro/releases/download/v0.9.0/QuadroReader-0.9.0-armv7-sem-assinatura.zip) do GitHub e compara o SHA-256 com o valor incluído no Quadro. O próprio iPad cria uma assinatura local com o ldid e registra o app. Não há certificado da Apple no ZIP. O Quadro não faz jailbreak, não guarda a senha e não precisa da conta Apple. O OpenSSH mantém a identificação do aparelho em `%LOCALAPPDATA%\Quadro\SSH\known_hosts` no PC.
+
+O instalador troca somente a pasta do aplicativo e tenta restaurar a anterior se o registro falhar. No próximo uso, confira a versão pelo mesmo botão. Uma atualização do Quadro no PC não inicia automaticamente a instalação no iPad.
+
+## Vídeos
+
+No iPad, abra **Quadro Reader → Vídeos**, digite o nome do vídeo e toque em **Buscar**. Toque no título para abrir o MP4 de 360p no VLC. O PC pode ficar desligado.
+
+O Reader começa com HTTPS. Se aparecer o erro `-1200`, toque em **Usar HTTP** somente em uma rede de confiança. A busca será repetida. Nesse modo a rede pode ver ou alterar os termos, os resultados e o vídeo. Evite dados pessoais. Toque em **Voltar ao HTTPS** ou volte à biblioteca para sair desse modo.
+
+A busca de vídeos públicos do YouTube usa o [MinkVidious](https://inv.muellers-software.org/), um serviço independente que recebe o termo pesquisado, o endereço de rede e o pedido de reprodução. Use sem login. A disponibilidade depende do serviço e de cada vídeo. Links abertos no Safari continuam com o comportamento normal do navegador.
+
+A busca é opcional. O Reader só consulta o serviço quando você pesquisa. A reprodução exige uma versão do VLC que aceite o comando de transmissão por link, como a 2.9.0. PDFs locais continuam disponíveis sem conexão.
 
 ## Biblioteca e controles
 

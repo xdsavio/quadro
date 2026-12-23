@@ -15,8 +15,8 @@ INFO={
     'CFBundleName':'Quadro Reader',
     'CFBundlePackageType':'APPL',
     'CFBundleInfoDictionaryVersion':'6.0',
-    'CFBundleShortVersionString':'0.8.0',
-    'CFBundleVersion':'80',
+    'CFBundleShortVersionString':'0.9.0',
+    'CFBundleVersion':'92',
     'CFBundleDevelopmentRegion':'pt_BR',
     'CFBundleSupportedPlatforms':['iPhoneOS'],
     'CFBundleIconFiles':['Icon-76.png','Icon-76@2x.png'],
@@ -89,7 +89,7 @@ def build(binary,folder):
     for width,name in zip((76,152),INFO['CFBundleIconFiles']):
         if not icon.scaled(width,width,Qt.KeepAspectRatio,Qt.SmoothTransformation).save(str(app/name)):
             raise ValueError('Ícone ausente')
-    archive=folder/'QuadroReader-0.8.0-armv7-sem-assinatura.zip'
+    archive=folder/'QuadroReader-0.9.0-armv7-sem-assinatura.zip'
     with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED) as z:
         for file in sorted(app.iterdir()):
             it=zipfile.ZipInfo(app.name+'/'+file.name)

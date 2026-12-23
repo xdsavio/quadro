@@ -35,7 +35,7 @@ static UIButton *button(UIView *parent,CGRect frame,NSString *text,id target,SEL
     [v setTitle:text forState:UIControlStateNormal];
     [v setTitleColor:accent() forState:UIControlStateNormal];
     [v setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-    v.titleLabel.font=[UIFont boldSystemFontOfSize:17];
+    v.titleLabel.font=[UIFont systemFontOfSize:17];
     [v addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
     [parent addSubview:v];
     return v;
@@ -177,6 +177,15 @@ static NSString *seriesName(NSString *title){
 @end
 
 @implementation Reader {
+    UIView *_videos;
+    UITextField *_query;
+    UILabel *_videoStatus,*_networkNote;
+    UIButton *_legacyButton;
+    BOOL _legacy;
+    UIScrollView *_results;
+    NSURLConnection *_request;
+    NSMutableData *_response;
+    NSMutableArray *_codes;
     CGPDFDocumentRef _pdf;
     NSMutableArray *_books,*_thumbs;
     NSMutableDictionary *_marks;
@@ -243,8 +252,12 @@ static NSString *seriesName(NSString *title){
     _shelf.backgroundColor=paper();
     [self.view addSubview:_shelf];
     CGFloat width=_shelf.bounds.size.width;
-    _heading=caption(_shelf,CGRectMake(26,8,width-186,66),_group ?: @"Quadro Reader",_group?24:34,ink());
-    _heading.font=[UIFont fontWithName:@"Georgia-Bold" size:_group?23:35] ?: _heading.font;
+    _heading=caption(_shelf,CGRectMake(26,8,width-294,66),_group ?: @"Quadro Reader",_group?24:34,ink());
+    if(!_group){
+        UIButton *videos=button(_shelf,CGRectMake(width-264,13,114,55),@"▶  Vídeos",self,@selector(showVideos));
+        [videos setTitleColor:rust() forState:UIControlStateNormal];
+    }
+    _heading.font=[UIFont boldSystemFontOfSize:_group?23:34];
     UIButton *refresh=button(_shelf,CGRectMake(width-161,13,152,55),_group?@"‹ Biblioteca":@"Atualizar",self,@selector(refresh));
     [refresh setTitleColor:rust() forState:UIControlStateNormal];
     refresh.titleLabel.font=[UIFont systemFontOfSize:17];
@@ -287,7 +300,7 @@ static NSString *seriesName(NSString *title){
     }
     if(!_group){
         UILabel *section=caption(_library,CGRectMake(26,start,width-148,29),@"Minha coleção",20,ink());
-        section.font=[UIFont fontWithName:@"Georgia-Bold" size:21] ?: section.font;
+        section.font=[UIFont boldSystemFontOfSize:21];
         UILabel *count=caption(_library,CGRectMake(width-130,start,104,29),[NSString stringWithFormat:@"%u volumes",(unsigned)_books.count],14,muted());
         count.textAlignment=2;count.font=[UIFont systemFontOfSize:14];
         start+=44;
@@ -324,7 +337,7 @@ static NSString *seriesName(NSString *title){
         NSString *name=grouped?key:book[@"title"];
         if(!name.length)name=[book[@"path"] lastPathComponent];
         UILabel *title=caption(_library,CGRectMake(x,y+h+8,w,41),name,16,ink());
-        title.font=[UIFont fontWithName:@"HelveticaNeue-Medium" size:16] ?: title.font;
+        title.font=[UIFont systemFontOfSize:16];
         [title sizeToFit];
         CGRect tf=title.frame;
         title.frame=CGRectMake(x,y+h+9,w,tf.size.height>41?41:tf.size.height);
@@ -513,6 +526,7 @@ static NSString *seriesName(NSString *title){
     }else if((ratio>.5)!=_rtl)[self forward];
     else [self back];
 }
+#include "Videos.inc"
 - (void)dealloc{if(_pdf)CGPDFDocumentRelease(_pdf);}
 @end
 

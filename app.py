@@ -5,6 +5,7 @@ from PySide6.QtCore import *
 from PySide6.QtGui import *
 from PySide6.QtSvg import QSvgRenderer
 import media, legendas, ipad, wifi, leitor
+import reader_install
 import updates, update_panel, covers, catalogo, previa, progresso, leitura_pc
 from colecoes import Collections
 from fila_ui import Queue
@@ -293,13 +294,15 @@ class Window(Queue, Collections, QMainWindow):
             b.setCheckable(True);self.nav[i]=b;rail.addWidget(b)
         rail.addStretch()
         device=QFrame();device.setObjectName('device')
-        details=col(device,13,9)
+        details=col(device,12,7)
         self.dev=label('○   Desconectado','font-weight:600')
         self.desc=label('','color:#b7bacb;font-size:12px',True)
         self.space=QProgressBar();self.space.setTextVisible(False);self.space.setFixedHeight(5);self.space.hide()
         self.refresh=button(' Sincronizar',self.sync,'refresh','sync')
         self.refresh.setShortcut('F5')
-        for w in (self.dev,self.space,self.desc,self.refresh):details.addWidget(w)
+        self.reader_button=button(' Quadro Reader',self.manage_reader,'pad','sync')
+        self.reader_button.setToolTip('Instalar ou atualizar o leitor no iPad')
+        for w in (self.dev,self.space,self.desc,self.reader_button,self.refresh):details.addWidget(w)
         rail.addWidget(device)
         self.updater=update_panel.UpdatePanel(self,rail)
         self.nav[1].hide()
@@ -568,10 +571,10 @@ class Window(Queue, Collections, QMainWindow):
         self.busy=True
         self.log.setText("Preparando…")
         job=Job(fn);self.jobs.append(job)
-        for b in (self.stack,self.refresh,self.add,self.imports,*self.nav):b.setEnabled(False)
+        for b in (self.stack,self.refresh,self.reader_button,self.add,self.imports,*self.nav):b.setEnabled(False)
         def unlock():
             self.busy=False
-            for b in (self.stack,self.refresh,self.add,self.imports,*self.nav):b.setEnabled(True)
+            for b in (self.stack,self.refresh,self.reader_button,self.add,self.imports,*self.nav):b.setEnabled(True)
         def finish(data):
             unlock();done(data)
         def fail(s):
@@ -581,6 +584,42 @@ class Window(Queue, Collections, QMainWindow):
         job.status.connect(self.progress_text,Qt.QueuedConnection)
         job.result.connect(finish,Qt.QueuedConnection);job.error.connect(fail,Qt.QueuedConnection)
         job.finished.connect(lambda:self.jobs.remove(job),Qt.QueuedConnection);job.start()
+    def manage_reader(self):
+        uid=self.info.get('uid')
+        title='Quadro Reader'
+        if not uid:
+            QMessageBox.information(self,title,'Conecte o iPad por USB, desbloqueie a tela e clique em Sincronizar.')
+            return
+        def failed(message):
+            self.log.setText('')
+            QMessageBox.warning(self,title,message[:230])
+        def installed(version):
+            self.log.setText('')
+            QMessageBox.information(self,title,f'Reader {version} instalado. Abra o aplicativo no iPad.')
+        def confirm(result):
+            self.log.setText('')
+            device,mode=result
+            if mode=='Atualizado':
+                QMessageBox.information(self,title,f'O iPad já tem o Reader {reader_install.VERSION}.')
+                return
+            dialog=QMessageBox(self)
+            dialog.setWindowTitle(title)
+            dialog.setText(f'{mode} o Reader {reader_install.VERSION} no iPad?')
+            dialog.setInformativeText(
+                'Feche o Reader e mantenha o cabo conectado. Os PDFs e marcadores ficam no iPad.\n\n'
+                'Requer jailbreak, OpenSSH e ldid. O Quadro baixa o pacote do GitHub e o iPad assina o aplicativo.\n\n'
+                'Na primeira conexão, confira a identidade do aparelho. Digite a senha de root apenas na janela do OpenSSH.')
+            accept=dialog.addButton(mode,QMessageBox.AcceptRole)
+            cancel=dialog.addButton('Cancelar',QMessageBox.RejectRole)
+            dialog.setDefaultButton(cancel)
+            dialog.exec()
+            if dialog.clickedButton()==accept:
+                self.task(lambda report:asyncio.run(reader_install.install(device,mode,report)),installed,failed)
+        def check(report):
+            report('Consultando o Reader no iPad…')
+            return asyncio.run(asyncio.wait_for(reader_install.status(uid),20))
+        self.task(check,confirm,failed)
+
     def sync(self):
         if self.busy:return
         if self.loader:

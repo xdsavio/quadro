@@ -7,7 +7,7 @@ import zipfile
 
 from updates import VERSION
 
-FILES = """app.py covers.py ibooks.py ipad.py leitor.py legendas.py media.py
+FILES = """app.py reader_install.py covers.py ibooks.py ipad.py leitor.py legendas.py media.py
 pagina.html paginas_ipad.py Quadro.png seta.svg update_panel.py updates.py
 video_art.py wifi.py adaptativo.py previa.py progresso.py leitura_pc.py catalogo.py colecoes.py fila.py fila_ui.py windows.lock preparar.py LICENSE""".split()
 
